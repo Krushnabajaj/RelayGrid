@@ -1,0 +1,149 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using RelayGrid.Contracts;
+using RelayGrid.Messaging.Inbox;
+
+namespace RelayGrid.Messaging.Consuming;
+
+/// <summary>Handles one message type inside the consumer's transaction. Changes are saved and committed by the caller.</summary>
+public interface IMessageHandler<in TMessage>
+    where TMessage : IIntegrationMessage
+{
+    Task HandleAsync(TMessage message, CancellationToken ct);
+}
+
+public sealed record ConsumerOptions<TMessage>(string Queue, string ConsumerName);
+
+/// <summary>
+/// Consumes one queue. For each message, in a single database transaction: record it in the inbox (or skip it as a
+/// duplicate), run the handler, save, commit. Only then is the message acknowledged.
+/// <list type="bullet">
+/// <item>Malformed message: rejected without requeue → dead-letter queue (poison message).</item>
+/// <item>Handler failure: requeued; after <see cref="Topology.DeliveryLimit"/> deliveries the quorum queue dead-letters it.</item>
+/// </list>
+/// </summary>
+public sealed class MessageConsumer<TContext, TMessage, THandler>(
+    RabbitMqConnection connection,
+    IServiceScopeFactory scopes,
+    ConsumerOptions<TMessage> consumer,
+    IOptions<RabbitMqOptions> rabbit,
+    TimeProvider clock,
+    ILogger<MessageConsumer<TContext, TMessage, THandler>> logger) : BackgroundService
+    where TContext : DbContext
+    where TMessage : class, IIntegrationMessage
+    where THandler : IMessageHandler<TMessage>
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var failures = 0;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            IChannel? channel = null;
+            try
+            {
+                channel = await connection.CreateChannelAsync(publisherConfirms: false, stoppingToken);
+                await channel.BasicQosAsync(0, rabbit.Value.Prefetch, global: false, stoppingToken);
+                var basicConsumer = new AsyncEventingBasicConsumer(channel);
+                basicConsumer.ReceivedAsync += (_, delivery) => OnReceivedAsync(channel, delivery, stoppingToken);
+                await channel.BasicConsumeAsync(consumer.Queue, autoAck: false, consumerTag: $"{consumer.ConsumerName}-{Environment.MachineName}-{Guid.NewGuid():N}", basicConsumer, stoppingToken);
+                logger.LogInformation("Consuming {Queue} as {Consumer}", consumer.Queue, consumer.ConsumerName);
+                failures = 0;
+
+                // Automatic recovery restores the consumer after network failures; only a closed channel ends this wait.
+                while (channel.IsOpen && !stoppingToken.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                var delay = TimeSpan.FromSeconds(Math.Min(Math.Pow(2, failures), 30));
+                logger.LogWarning(ex, "Consumer for {Queue} unavailable (attempt {Failures}); retrying in {Delay}", consumer.Queue, failures, delay);
+                await Task.Delay(delay, stoppingToken).ContinueWith(_ => { }, CancellationToken.None);
+            }
+            finally
+            {
+                if (channel is not null)
+                {
+                    await channel.DisposeAsync();
+                }
+            }
+        }
+    }
+
+    private async Task OnReceivedAsync(IChannel channel, BasicDeliverEventArgs delivery, CancellationToken ct)
+    {
+        TMessage? message;
+        try
+        {
+            message = JsonSerializer.Deserialize<TMessage>(delivery.Body.Span, MessageJson.Options);
+        }
+        catch (JsonException ex)
+        {
+            logger.LogError(ex, "Poison message {MessageId} on {Queue}: not valid {Type}; dead-lettering", delivery.BasicProperties.MessageId, consumer.Queue, typeof(TMessage).Name);
+            await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
+            return;
+        }
+
+        if (message is null || message.MessageId == Guid.Empty)
+        {
+            logger.LogError("Poison message {MessageId} on {Queue}: empty or missing messageId; dead-lettering", delivery.BasicProperties.MessageId, consumer.Queue);
+            await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
+            return;
+        }
+
+        try
+        {
+            var processed = await ProcessAsync(message, ct);
+            await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, ct);
+            if (!processed)
+            {
+                logger.LogInformation("Duplicate message {MessageId} ({Type}) skipped by {Consumer}", message.MessageId, message.MessageType, consumer.ConsumerName);
+            }
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Handling {MessageId} ({Type}) failed; requeueing (redelivered: {Redelivered})", message.MessageId, message.MessageType, delivery.Redelivered);
+            await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true, CancellationToken.None);
+        }
+    }
+
+    /// <returns>False when the message had already been processed (duplicate).</returns>
+    internal async Task<bool> ProcessAsync(TMessage message, CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TContext>();
+        var handler = scope.ServiceProvider.GetRequiredService<THandler>();
+        var inbox = db.Model.FindEntityType(typeof(InboxMessage))?.GetSchemaQualifiedTableName()
+            ?? throw new InvalidOperationException($"{typeof(TContext).Name} does not map {nameof(InboxMessage)}; call modelBuilder.AddInbox().");
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+#pragma warning disable EF1002 // The table name comes from the EF model; values are parameters.
+        var inserted = await db.Database.ExecuteSqlRawAsync(
+            $"INSERT INTO {inbox} (consumer, message_id, processed_at) VALUES ({{0}}, {{1}}, {{2}}) ON CONFLICT DO NOTHING",
+            [consumer.ConsumerName, message.MessageId, clock.GetUtcNow()],
+            ct);
+#pragma warning restore EF1002
+        if (inserted == 0)
+        {
+            await tx.RollbackAsync(ct);
+            return false;
+        }
+
+        await handler.HandleAsync(message, ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return true;
+    }
+}

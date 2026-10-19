@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/RelayGrid.Contracts/RelayGrid.Contracts.csproj" />
+    <Project Path="src/BuildingBlocks/RelayGrid.Messaging/RelayGrid.Messaging.csproj" />
+  </Folder>
   <Folder Name="/src/Services/">
     <Project Path="src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.csproj" />
   </Folder>

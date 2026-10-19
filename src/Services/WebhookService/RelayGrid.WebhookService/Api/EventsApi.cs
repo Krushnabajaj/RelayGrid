@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RelayGrid.WebhookService.Domain;
+using RelayGrid.Contracts;
+using RelayGrid.Messaging.Outbox;
 using RelayGrid.WebhookService.Infrastructure;
 
 namespace RelayGrid.WebhookService.Api;

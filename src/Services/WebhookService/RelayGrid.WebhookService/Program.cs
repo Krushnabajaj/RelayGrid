@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using RelayGrid.Messaging;
 using RelayGrid.WebhookService.Api;
 using RelayGrid.WebhookService.Domain;
 using RelayGrid.WebhookService.Infrastructure;
@@ -27,7 +28,16 @@ builder.Services.AddSingleton(sp => new EndpointUrlPolicy(sp.GetRequiredService<
 builder.Services.AddScoped<TenantContext>();
 builder.Services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
 var connectionString = DatabaseConnection.Resolve(builder.Configuration);
-builder.Services.AddDbContext<WebhooksDbContext>(options => WebhooksDbContext.Configure(options, connectionString));
+builder.Services.AddDbContext<WebhooksDbContext>((sp, options) =>
+{
+    WebhooksDbContext.Configure(options, connectionString);
+    options.AddOutboxInterceptor(sp); // wakes the outbox relay right after commits
+});
+
+// Messaging: outbox rows are published to RabbitMQ by a background relay (ADR-0005). The broker is not needed to
+// accept events, so its health check reports Degraded, not Unhealthy.
+builder.Services.AddRabbitMq(builder.Configuration, clientName: "webhook-service");
+builder.Services.AddOutboxRelay<WebhooksDbContext>(builder.Configuration);
 
 builder.Services.AddHealthChecks().AddDbContextCheck<WebhooksDbContext>("postgres", tags: ["ready"]);
 

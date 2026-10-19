@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RabbitMQ plumbing plus the transactional outbox and idempotent inbox (ADR-0005). -->
+  <PropertyGroup>
+    <RootNamespace>RelayGrid.Messaging</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RelayGrid.Contracts\RelayGrid.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RelayGrid.UnitTests" />
+    <InternalsVisibleTo Include="RelayGrid.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

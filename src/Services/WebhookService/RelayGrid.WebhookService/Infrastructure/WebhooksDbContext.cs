@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using RelayGrid.Messaging.Inbox;
+using RelayGrid.Messaging.Outbox;
 using RelayGrid.WebhookService.Domain;
 
 namespace RelayGrid.WebhookService.Infrastructure;
@@ -91,14 +93,7 @@ public sealed class WebhooksDbContext(DbContextOptions<WebhooksDbContext> option
             d.HasQueryFilter(x => x.TenantId == CurrentTenantId);
         });
 
-        modelBuilder.Entity<OutboxMessage>(o =>
-        {
-            o.ToTable("outbox");
-            o.HasKey(x => x.Id);
-            o.Property(x => x.Id).ValueGeneratedNever();
-            o.Property(x => x.MessageType).HasMaxLength(100);
-            o.Property(x => x.Payload).HasColumnType("jsonb");
-            o.HasIndex(x => x.CreatedAt).HasFilter("published_at IS NULL").HasDatabaseName("ix_outbox_unpublished");
-        });
+        modelBuilder.AddOutbox();
+        modelBuilder.AddInbox();
     }
 }

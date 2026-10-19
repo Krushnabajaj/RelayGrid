@@ -1,0 +1,119 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace RelayGrid.Messaging.Outbox;
+
+public sealed class OutboxRelayOptions
+{
+    public const string Section = "Messaging:Outbox";
+
+    /// <summary>
+    /// How often the relay checks for rows even without a signal (rows left by a crash, or committed by another
+    /// instance). Long on purpose so an idle database can suspend (ARCHITECTURE.md §9.3a).
+    /// </summary>
+    public TimeSpan SafetySweepInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    public int BatchSize { get; set; } = 50;
+
+    public TimeSpan MaxBackoff { get; set; } = TimeSpan.FromSeconds(30);
+}
+
+/// <summary>
+/// Publishes outbox rows. Rows are claimed with <c>FOR UPDATE SKIP LOCKED</c>, so several instances can run without
+/// blocking each other or publishing the same row concurrently. A row is marked published only after the broker
+/// confirms it; a crash in between causes a re-publish (a duplicate, never a loss), which consumers absorb with
+/// their inbox.
+/// </summary>
+public sealed class OutboxRelay<TContext>(
+    IServiceScopeFactory scopes,
+    OutboxSignal signal,
+    IMessagePublisher publisher,
+    IOptions<OutboxRelayOptions> options,
+    TimeProvider clock,
+    ILogger<OutboxRelay<TContext>> logger) : BackgroundService
+    where TContext : DbContext
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var wait = TimeSpan.Zero; // sweep once at start-up: rows may have been left by a previous crash
+        var failures = 0;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                if (wait > TimeSpan.Zero)
+                {
+                    await signal.WaitAsync(wait, stoppingToken);
+                }
+
+                var published = await PublishPendingAsync(stoppingToken);
+                if (published > 0)
+                {
+                    logger.LogDebug("Published {Count} outbox messages", published);
+                }
+
+                failures = 0;
+                wait = options.Value.SafetySweepInterval;
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                wait = TimeSpan.FromSeconds(Math.Min(Math.Pow(2, failures), options.Value.MaxBackoff.TotalSeconds));
+                logger.LogWarning(ex, "Outbox publishing failed (attempt {Failures}); retrying in {Delay}", failures, wait);
+            }
+        }
+    }
+
+    /// <summary>Publishes everything currently pending, batch by batch. Returns the number published.</summary>
+    internal async Task<int> PublishPendingAsync(CancellationToken ct)
+    {
+        var total = 0;
+        var batchSize = options.Value.BatchSize;
+        while (true)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<TContext>();
+            var table = db.Model.FindEntityType(typeof(OutboxMessage))?.GetSchemaQualifiedTableName()
+                ?? throw new InvalidOperationException($"{typeof(TContext).Name} does not map {nameof(OutboxMessage)}; call modelBuilder.AddOutbox().");
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+#pragma warning disable EF1002 // The table name comes from the EF model, not from user input.
+            var batch = await db.Set<OutboxMessage>()
+                .FromSqlRaw($"SELECT * FROM {table} WHERE published_at IS NULL ORDER BY created_at LIMIT {batchSize} FOR UPDATE SKIP LOCKED")
+                .ToListAsync(ct);
+#pragma warning restore EF1002
+
+            foreach (var message in batch)
+            {
+                try
+                {
+                    await publisher.PublishAsync(message.ToOutgoing(), ct);
+                    message.MarkPublished(clock.GetUtcNow());
+                    total++;
+                }
+                catch (Exception ex) when (!ct.IsCancellationRequested)
+                {
+                    // Keep what was published, record the failure, and let the caller back off.
+                    message.RecordFailure(ex.Message);
+                    await db.SaveChangesAsync(CancellationToken.None);
+                    await tx.CommitAsync(CancellationToken.None);
+                    throw;
+                }
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            if (batch.Count < batchSize)
+            {
+                return total;
+            }
+        }
+    }
+}

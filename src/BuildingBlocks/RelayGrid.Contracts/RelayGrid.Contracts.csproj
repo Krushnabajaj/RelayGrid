@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Integration message contracts shared by services. No logic and no dependencies, on purpose. -->
+  <PropertyGroup>
+    <RootNamespace>RelayGrid.Contracts</RootNamespace>
+  </PropertyGroup>
+
+</Project>

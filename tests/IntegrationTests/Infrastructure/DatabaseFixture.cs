@@ -5,7 +5,8 @@ namespace RelayGrid.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// One real PostgreSQL 18 container per test run, initialised with scripts/database/bootstrap.sql exactly as
-/// local Compose and production are. Tests isolate themselves by using a fresh tenant id, not by resetting data.
+/// local Compose and production are. Tests isolate themselves by using a fresh tenant id, not by resetting data;
+/// tests that need a private database (for example to run their own outbox relay) call <see cref="CreateDatabaseAsync"/>.
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
@@ -28,26 +29,47 @@ public sealed class DatabaseFixture : IAsyncLifetime
         .WithPassword(AdminPassword)
         .Build();
 
+    private byte[]? _bootstrap;
+
     public string AdminConnectionString => _container.GetConnectionString();
 
-    public string ConnectionStringFor(string service) =>
+    public string ConnectionStringFor(string service, string database = Database) =>
         new NpgsqlConnectionStringBuilder(AdminConnectionString)
         {
             Username = $"rg_{service}",
             Password = RolePasswords[service],
+            Database = database,
         }.ConnectionString;
 
     public async ValueTask InitializeAsync()
     {
         await _container.StartAsync();
+        _bootstrap = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "bootstrap.sql"));
+        await _container.CopyAsync(_bootstrap, "/tmp/bootstrap.sql");
+        await RunBootstrapAsync(Database);
+    }
 
-        var script = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "bootstrap.sql"));
-        await _container.CopyAsync(script, "/tmp/bootstrap.sql");
+    /// <summary>Creates a fresh database with the same schemas and roles, for tests that need isolation.</summary>
+    public async Task<string> CreateDatabaseAsync(string prefix)
+    {
+        var name = $"{prefix}_{Guid.NewGuid():N}";
+        await using (var admin = new NpgsqlConnection(AdminConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var cmd = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin);
+            await cmd.ExecuteNonQueryAsync();
+        }
 
+        await RunBootstrapAsync(name);
+        return name;
+    }
+
+    private async Task RunBootstrapAsync(string database)
+    {
         string[] command =
         [
-            "psql", "-v", "ON_ERROR_STOP=1", "-U", AdminUser, "-d", Database,
-            "-v", $"db={Database}",
+            "psql", "-v", "ON_ERROR_STOP=1", "-U", AdminUser, "-d", database,
+            "-v", $"db={database}",
             "-v", $"policy_pw={RolePasswords["policy"]}",
             "-v", $"webhooks_pw={RolePasswords["webhooks"]}",
             "-v", $"jobs_pw={RolePasswords["jobs"]}",
@@ -57,7 +79,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
         var result = await _container.ExecAsync(command);
         if (result.ExitCode != 0)
         {
-            throw new InvalidOperationException($"bootstrap.sql failed ({result.ExitCode}): {result.Stderr}");
+            throw new InvalidOperationException($"bootstrap.sql failed for {database} ({result.ExitCode}): {result.Stderr}");
         }
     }
 

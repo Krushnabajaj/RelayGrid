@@ -37,6 +37,8 @@ public sealed class DatabaseOutageTests
             // Port 1 on loopback: connection refused immediately, no waiting for a timeout.
             builder.UseSetting("ConnectionStrings:Webhooks", "Host=127.0.0.1;Port=1;Database=relaygrid;Username=rg_webhooks;Password=x;Timeout=3");
             builder.UseSetting("DevAuth:Enabled", "true");
+            builder.UseSetting("RabbitMq:Host", "127.0.0.1");
+            builder.UseSetting("RabbitMq:Port", "1");
         }
     }
 }
