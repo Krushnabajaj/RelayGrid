@@ -96,7 +96,8 @@ app.MapGroup("/v1")
     .MapEndpointsApi()
     .MapEventsApi()
     .MapDeliveriesApi()
-    .MapStatsApi();
+    .MapStatsApi()
+    .MapEventTypesApi();
 
 app.MapInternalApi();
 

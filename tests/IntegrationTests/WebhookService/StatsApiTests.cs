@@ -77,3 +77,29 @@ public sealed class StatsApiTests(WebhookServiceFactory factory)
             Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message, MessageJson.Options)), Ct);
     }
 }
+
+public sealed class EventTypesApiTests(WebhookServiceFactory factory)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Lists_types_sent_or_subscribed_with_counts_for_the_tenant_only()
+    {
+        var client = factory.CreateClientForTenant(Guid.CreateVersion7());
+        var endpoint = await (await client.PostAsJsonAsync("/v1/endpoints", new { url = "https://hooks.example.com/types" }, Ct)).Content.ReadFromJsonAsync<EndpointResponse>(Ct);
+        await client.PostAsJsonAsync($"/v1/endpoints/{endpoint!.Id}/subscriptions", new { eventType = "order.shipped" }, Ct);
+        await client.PostAsJsonAsync($"/v1/endpoints/{endpoint.Id}/subscriptions", new { eventType = "*" }, Ct);
+        foreach (var type in new[] { "invoice.paid", "invoice.paid", "order.shipped" })
+        {
+            await client.PostAsJsonAsync("/v1/events", new { eventType = type, payload = new { } }, Ct);
+        }
+
+        var types = (await client.GetFromJsonAsync<List<EventTypeResponse>>("/v1/event-types", Ct))!;
+
+        Assert.Equal(["*", "invoice.paid", "order.shipped"], types.Select(t => t.Name));
+        Assert.Equal(2, types.Single(t => t.Name == "invoice.paid").Events);
+        Assert.Equal(1, types.Single(t => t.Name == "order.shipped").Subscriptions);
+        Assert.Null(types.Single(t => t.Name == "*").LastSeenAt);
+        Assert.Empty((await factory.CreateClientForTenant(Guid.CreateVersion7()).GetFromJsonAsync<List<EventTypeResponse>>("/v1/event-types", Ct))!);
+    }
+}
