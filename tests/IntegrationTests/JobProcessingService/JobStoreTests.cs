@@ -71,6 +71,33 @@ public sealed class JobStoreTests(WebhookServiceFactory factory)
     }
 
     [Fact]
+    public async Task One_endpoint_cannot_take_more_than_its_share_of_running_attempts()
+    {
+        await using var env = await JobsEnvironment.CreateAsync(factory);
+        var busy = Guid.CreateVersion7();
+        var quiet = Guid.CreateVersion7();
+        for (var i = 0; i < 20; i++)
+        {
+            await env.Store().CreateDeliveryJobAsync(Request() with { EndpointId = busy }, Ct);
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            await env.Store().CreateDeliveryJobAsync(Request() with { EndpointId = quiet }, Ct);
+        }
+
+        var first = await env.Store().ClaimAsync("w", 50, Lease, Ct, maxPerEndpoint: 4);
+        Assert.Equal(4, first.Count(j => j.EndpointId == busy));   // capped, although 20 are due and 50 slots are free
+        Assert.Equal(3, first.Count(j => j.EndpointId == quiet));  // the quiet endpoint isn't starved
+
+        Assert.Empty(await env.Store().ClaimAsync("w", 50, Lease, Ct, maxPerEndpoint: 4)); // busy is at its limit
+
+        await env.Store().CompleteAsync(first.First(j => j.EndpointId == busy), Success(), "w", env.Clock.Now, TimeSpan.Zero, new Random(1), Ct);
+        var next = await env.Store().ClaimAsync("w", 50, Lease, Ct, maxPerEndpoint: 4);
+        Assert.Equal(busy, Assert.Single(next).EndpointId);        // one slot freed, one more claimed
+    }
+
+    [Fact]
     public async Task Jobs_are_not_claimed_before_run_at()
     {
         await using var env = await JobsEnvironment.CreateAsync(factory);

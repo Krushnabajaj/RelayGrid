@@ -11,6 +11,9 @@ public sealed class WorkerOptions
 
     public int ClaimBatchSize { get; set; } = 8;
 
+    /// <summary>Attempts allowed to run at once against one endpoint (per claim; see JobStore.ClaimAsync).</summary>
+    public int MaxConcurrentPerEndpoint { get; set; } = 4;
+
     /// <summary>
     /// How long a claim is valid. Must exceed the longest attempt (dispatch lookup ≤ 5 s + endpoint timeout ≤ 30 s);
     /// a worker that hasn't finished by then is presumed dead and the job is recovered.

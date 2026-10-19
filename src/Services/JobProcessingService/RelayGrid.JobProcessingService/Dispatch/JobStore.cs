@@ -28,26 +28,51 @@ public sealed class JobStore(JobsDbContext db, TimeProvider clock)
         var policy = RetryPolicies.Resolve(request.RetryPolicy);
         var now = Now();
         var inserted = await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO jobs.jobs (id, tenant_id, job_type, dedup_key, delivery_id, replay_generation, retry_policy, state,
+            INSERT INTO jobs.jobs (id, tenant_id, job_type, dedup_key, delivery_id, endpoint_id, replay_generation, retry_policy, state,
                                    attempt_count, max_attempts, run_at, lease_token, created_at, updated_at, trace_parent)
-            VALUES ({Guid.CreateVersion7(now)}, {request.TenantId}, {Job.WebhookDeliverType}, {request.DedupKey}, {request.DeliveryId},
+            VALUES ({Guid.CreateVersion7(now)}, {request.TenantId}, {Job.WebhookDeliverType}, {request.DedupKey}, {request.DeliveryId}, {request.EndpointId},
                     {request.ReplayGeneration}, {policy.Name}, 'queued', 0, {policy.MaxAttempts}, {now}, 0, {now}, {now}, {TraceContext.CurrentTraceParent()})
             ON CONFLICT (dedup_key) DO NOTHING
             """, ct);
         return inserted == 1;
     }
 
-    public Task<List<Job>> ClaimAsync(string workerId, int count, TimeSpan lease, CancellationToken ct)
+    /// <summary>
+    /// Claims up to <paramref name="count"/> due jobs, oldest first, never letting one endpoint have more than
+    /// <paramref name="maxPerEndpoint"/> attempts running. That keeps a slow or failing endpoint (and its retries)
+    /// from occupying every worker slot while other endpoints wait: per-endpoint backpressure against retry storms.
+    /// <para>The limit is enforced per claim; with W workers claiming at the same instant an endpoint can briefly
+    /// have up to W × limit running. A strict global limit would need per-endpoint locks; this approximation is
+    /// documented in KNOWN_LIMITATIONS.md.</para>
+    /// </summary>
+    public Task<List<Job>> ClaimAsync(string workerId, int count, TimeSpan lease, CancellationToken ct, int maxPerEndpoint = 1000)
     {
         var now = Now();
         var leaseUntil = Micro(now + lease);
+        var candidates = Math.Max(count * 10, 100); // bounded look-ahead so a large backlog doesn't make claiming expensive
+        // PostgreSQL forbids FOR UPDATE with window functions in one query level, so ranking happens in a CTE and the
+        // row locks (SKIP LOCKED) are taken in the outer subquery.
         return db.Jobs.FromSql($"""
+                WITH running AS (
+                    SELECT endpoint_id, count(*) AS n FROM jobs.jobs WHERE state = 'running' GROUP BY endpoint_id
+                ),
+                due AS (
+                    SELECT id, endpoint_id, run_at FROM jobs.jobs
+                    WHERE state = 'queued' AND run_at <= {now}
+                    ORDER BY run_at
+                    LIMIT {candidates}
+                ),
+                ranked AS (
+                    SELECT d.id, row_number() OVER (PARTITION BY d.endpoint_id ORDER BY d.run_at) + coalesce(r.n, 0) AS slot
+                    FROM due d LEFT JOIN running r ON r.endpoint_id = d.endpoint_id
+                )
                 UPDATE jobs.jobs AS j
                 SET state = 'running', lease_owner = {workerId}, lease_expires_at = {leaseUntil},
                     lease_token = j.lease_token + 1, attempt_count = j.attempt_count + 1, updated_at = {now}
-                WHERE j.id IN (SELECT id FROM jobs.jobs
-                               WHERE state = 'queued' AND run_at <= {now}
-                               ORDER BY run_at
+                WHERE j.id IN (SELECT q.id FROM jobs.jobs q
+                               WHERE q.id IN (SELECT id FROM ranked WHERE slot <= {maxPerEndpoint})
+                                 AND q.state = 'queued'
+                               ORDER BY q.run_at
                                LIMIT {count}
                                FOR UPDATE SKIP LOCKED)
                 RETURNING j.*

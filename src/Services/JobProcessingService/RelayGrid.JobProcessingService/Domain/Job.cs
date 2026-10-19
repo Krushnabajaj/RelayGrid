@@ -58,6 +58,9 @@ public sealed class Job
 
     public Guid DeliveryId { get; set; }
 
+    /// <summary>The endpoint the delivery targets: used to cap concurrent attempts per endpoint.</summary>
+    public Guid EndpointId { get; set; }
+
     public int ReplayGeneration { get; set; }
 
     public string RetryPolicy { get; set; } = RetryPolicies.StandardName;

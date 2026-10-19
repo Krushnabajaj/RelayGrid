@@ -55,6 +55,10 @@ namespace RelayGrid.JobProcessingService.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("delivery_id");
 
+                    b.Property<Guid>("EndpointId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("endpoint_id");
+
                     b.Property<string>("JobType")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -122,6 +126,10 @@ namespace RelayGrid.JobProcessingService.Infrastructure.Migrations
                     b.HasIndex("DedupKey")
                         .IsUnique()
                         .HasDatabaseName("ix_jobs_dedup_key");
+
+                    b.HasIndex("EndpointId")
+                        .HasDatabaseName("ix_jobs_running_by_endpoint")
+                        .HasFilter("state = 'running'");
 
                     b.HasIndex("LeaseExpiresAt")
                         .HasDatabaseName("ix_jobs_leases")

@@ -48,6 +48,7 @@ public sealed class JobsDbContext(DbContextOptions<JobsDbContext> options, ITena
             j.HasIndex(x => x.DedupKey).IsUnique();
             j.HasIndex(x => x.RunAt).HasFilter("state = 'queued'").HasDatabaseName("ix_jobs_due");                     // claiming
             j.HasIndex(x => x.LeaseExpiresAt).HasFilter("state = 'running'").HasDatabaseName("ix_jobs_leases");     // recovery
+            j.HasIndex(x => x.EndpointId).HasFilter("state = 'running'").HasDatabaseName("ix_jobs_running_by_endpoint"); // per-endpoint limit
             j.HasIndex(x => new { x.TenantId, x.CreatedAt, x.Id });
             j.HasQueryFilter(TenantFilter, x => x.TenantId == CurrentTenantId);
         });

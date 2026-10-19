@@ -9,7 +9,7 @@ What is incomplete, deliberately simplified, or constrained, as of **2026-10-20*
 | The Failure Simulator, Gateway and web UI are on unmerged branches | E2E runs against a stub receiver; the API is called with the dev tenant header | Merge of parallel sessions |
 | Lost `delivery.requested` messages are not yet re-emitted by a sweep (job creation is idempotent, so the sweep is safe to add) | A delivery could stay `pending` if a message were lost after publish confirm (very unlikely) | M3 |
 | Graceful-shutdown drain is implemented but has no automated test | Unverified behaviour under SIGTERM | M3 |
-| No per-endpoint concurrency limit or circuit breaker; only global worker concurrency and jitter | A slow endpoint can occupy many worker slots | Post-MVP |
+| Per-endpoint concurrency limit (default 4) is enforced per claim: with W workers claiming at once an endpoint can briefly have W × limit attempts running. No circuit breaker yet | Short bursts above the limit under many workers | Accepted (approximation); circuit breaker post-MVP |
 | The internal dispatch API uses a shared token, not per-service identity | A leaked token grants dispatch-spec access (incl. signing secrets) | Replace with Gateway identity tokens after merge |
 | An idempotency key stays reserved for as long as its event is retained (not just 24 h as first drafted) | Stricter than many APIs; a key can't be reused for a new event | Accepted; revisit with retention (DATA_MODEL.md) |
 | Payloads differing only in key order count as different requests for idempotency | A client that re-serialises with different key order gets 409 | Accepted, documented |

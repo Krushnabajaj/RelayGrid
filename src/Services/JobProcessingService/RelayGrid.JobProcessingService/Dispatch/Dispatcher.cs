@@ -51,7 +51,7 @@ public sealed class Dispatcher(
                 }
 
                 var free = o.Concurrency - _inFlight.Count;
-                var claimed = free > 0 ? await store.ClaimAsync(worker.Id, Math.Min(free, o.ClaimBatchSize), o.LeaseDuration, stoppingToken) : [];
+                var claimed = free > 0 ? await store.ClaimAsync(worker.Id, Math.Min(free, o.ClaimBatchSize), o.LeaseDuration, stoppingToken, o.MaxConcurrentPerEndpoint) : [];
                 foreach (var job in claimed)
                 {
                     _inFlight[job.Id] = RunAsync(job);
