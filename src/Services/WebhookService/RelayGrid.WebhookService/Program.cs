@@ -92,7 +92,8 @@ app.MapGroup("/v1")
     .AddEndpointFilter(DevTenantFilter.InvokeAsync)
     .MapEndpointsApi()
     .MapEventsApi()
-    .MapDeliveriesApi();
+    .MapDeliveriesApi()
+    .MapStatsApi();
 
 app.MapInternalApi();
 

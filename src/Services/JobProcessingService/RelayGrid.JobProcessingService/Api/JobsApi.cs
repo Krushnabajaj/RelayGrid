@@ -41,6 +41,16 @@ public sealed record WorkerResponse(string Id, string Host, string Version, Date
 
 public sealed record JobPage(IReadOnlyList<JobResponse> Data, string? NextCursor);
 
+public sealed record QueueStatsResponse(
+    DateTimeOffset GeneratedAt,
+    int DueNow,
+    int WaitingForRetry,
+    int Running,
+    int SucceededLast24h,
+    int FailedLast24h,
+    int DeadLetteredLast24h,
+    double? OldestDueWaitSeconds);
+
 /// <summary>TaskForge visibility: jobs (tenant-scoped), their execution history, and worker health.</summary>
 internal static class JobsApi
 {
@@ -50,7 +60,29 @@ internal static class JobsApi
         jobs.MapGet("/", ListJobs);
         jobs.MapGet("/{id}", GetJob);
         v1.MapGet("/workers", ListWorkers).WithTags("Workers");
+        v1.MapGet("/stats/queue", GetQueueStats).WithTags("Stats");
         return v1;
+    }
+
+    /// <summary>Backlog for the caller's tenant: what is due now, what is waiting for a retry, what is running.</summary>
+    private static async Task<Ok<QueueStatsResponse>> GetQueueStats(JobsDbContext db, TimeProvider clock, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var dayAgo = now - TimeSpan.FromHours(24);
+        var rows = await db.Jobs.AsNoTracking()
+            .Where(j => j.State == JobState.Queued || j.State == JobState.Running || (j.CompletedAt != null && j.CompletedAt >= dayAgo))
+            .Select(j => new { j.State, j.RunAt })
+            .ToListAsync(ct);
+        var due = rows.Where(r => r.State == JobState.Queued && r.RunAt <= now).ToList();
+        return TypedResults.Ok(new QueueStatsResponse(
+            now,
+            DueNow: due.Count,
+            WaitingForRetry: rows.Count(r => r.State == JobState.Queued && r.RunAt > now),
+            Running: rows.Count(r => r.State == JobState.Running),
+            SucceededLast24h: rows.Count(r => r.State == JobState.Succeeded),
+            FailedLast24h: rows.Count(r => r.State == JobState.Failed),
+            DeadLetteredLast24h: rows.Count(r => r.State == JobState.DeadLettered),
+            OldestDueWaitSeconds: due.Count == 0 ? null : Math.Round((now - due.Min(r => r.RunAt)).TotalSeconds, 1)));
     }
 
     private static async Task<Results<Ok<JobPage>, ValidationProblem>> ListJobs(JobsDbContext db, int? limit, string? state, string? before, CancellationToken ct)

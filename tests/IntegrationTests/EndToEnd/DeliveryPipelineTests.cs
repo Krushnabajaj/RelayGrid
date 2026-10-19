@@ -54,6 +54,9 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
         Assert.Equal(3, job.AttemptCount);
         var workers = await _pipeline.Jobs.CreateClientForTenant(_pipeline.Tenant).GetFromJsonAsync<List<WorkerResponse>>("/v1/workers", Ct);
         Assert.Contains(workers!, w => w.Healthy);
+        var queue = await _pipeline.Jobs.CreateClientForTenant(_pipeline.Tenant).GetFromJsonAsync<QueueStatsResponse>("/v1/stats/queue", Ct);
+        Assert.Equal(1, queue!.SucceededLast24h);
+        Assert.Equal(0, queue.DueNow + queue.Running + queue.WaitingForRetry);
     }
 
     [Fact]
