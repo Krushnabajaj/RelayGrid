@@ -6,6 +6,7 @@
     <Project Path="src/BuildingBlocks/RelayGrid.Outbound/RelayGrid.Outbound.csproj" />
   </Folder>
   <Folder Name="/src/Services/">
+    <Project Path="src/Services/JobProcessingService/RelayGrid.JobProcessingService/RelayGrid.JobProcessingService.csproj" />
     <Project Path="src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.csproj" />
   </Folder>
   <Folder Name="/tests/">

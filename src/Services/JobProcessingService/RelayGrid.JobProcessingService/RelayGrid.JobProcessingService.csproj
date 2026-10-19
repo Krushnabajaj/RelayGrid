@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- TaskForge: durable jobs, leased dispatch, webhook delivery. A web host so it can expose health and a jobs API. -->
+  <PropertyGroup>
+    <RootNamespace>RelayGrid.JobProcessingService</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Contracts\RelayGrid.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Messaging\RelayGrid.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Outbound\RelayGrid.Outbound.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RelayGrid.UnitTests" />
+    <InternalsVisibleTo Include="RelayGrid.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

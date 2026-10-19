@@ -94,4 +94,5 @@ app.MapInternalApi();
 
 await app.RunAsync();
 
-public partial class Program;
+/// <summary>Entry-point marker for WebApplicationFactory (several services share one test project).</summary>
+public sealed partial class WebhookServiceEntryPoint;

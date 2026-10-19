@@ -30,7 +30,7 @@ public sealed class DatabaseOutageTests
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", Ct)).StatusCode);
     }
 
-    private sealed class UnreachableDatabaseFactory : WebApplicationFactory<Program>
+    private sealed class UnreachableDatabaseFactory : WebApplicationFactory<WebhookServiceEntryPoint>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {

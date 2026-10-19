@@ -144,6 +144,7 @@ public sealed class MessageConsumer<TContext, TMessage, THandler>(
         await handler.HandleAsync(message, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        scope.ServiceProvider.GetRequiredService<AfterCommit>().Run();
         return true;
     }
 }

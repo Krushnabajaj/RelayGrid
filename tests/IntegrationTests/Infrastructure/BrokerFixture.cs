@@ -22,6 +22,26 @@ public sealed class BrokerFixture : IAsyncLifetime
 
     public ValueTask InitializeAsync() => new(_container.StartAsync());
 
+    /// <summary>A separate RabbitMQ virtual host: its exchanges and queues are invisible to every other test.</summary>
+    public async Task<string> CreateVirtualHostAsync(string prefix)
+    {
+        var name = $"{prefix}-{Guid.NewGuid():N}";
+        foreach (var command in new[]
+        {
+            new[] { "rabbitmqctl", "add_vhost", name },
+            ["rabbitmqctl", "set_permissions", "-p", name, Username, ".*", ".*", ".*"],
+        })
+        {
+            var result = await _container.ExecAsync(command);
+            if (result.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"{string.Join(' ', command)} failed: {result.Stderr}");
+            }
+        }
+
+        return name;
+    }
+
     public async Task<IConnection> ConnectAsync() =>
         await new ConnectionFactory { HostName = Host, Port = Port, UserName = Username, Password = Password }.CreateConnectionAsync();
 

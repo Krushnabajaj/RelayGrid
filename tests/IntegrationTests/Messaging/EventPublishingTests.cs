@@ -81,7 +81,7 @@ public sealed class EventPublishingTests(WebhookServiceFactory factory)
     }
 
     /// <summary>Same database, but RabbitMQ points at a closed port.</summary>
-    private sealed class NoBrokerFactory(WebhookServiceFactory shared) : WebApplicationFactory<Program>
+    private sealed class NoBrokerFactory(WebhookServiceFactory shared) : WebApplicationFactory<WebhookServiceEntryPoint>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {

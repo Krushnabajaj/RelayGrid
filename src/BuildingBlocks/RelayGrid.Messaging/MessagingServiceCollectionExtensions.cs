@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using RelayGrid.Contracts;
 using RelayGrid.Messaging.Consuming;
@@ -60,6 +61,7 @@ public static class MessagingServiceCollectionExtensions
         where THandler : class, IMessageHandler<TMessage>
     {
         services.AddScoped<THandler>();
+        services.TryAddScoped<AfterCommit>();
         services.AddSingleton(new ConsumerOptions<TMessage>(queue, consumerName));
         services.AddHostedService<MessageConsumer<TContext, TMessage, THandler>>();
         return services;
