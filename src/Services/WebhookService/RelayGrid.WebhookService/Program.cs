@@ -42,6 +42,10 @@ builder.Services.AddOutboxRelay<WebhooksDbContext>(builder.Configuration);
 builder.Services.AddMessageConsumer<WebhooksDbContext, DeliveryAttemptCompletedV1, AttemptCompletedHandler>(
     Topology.WebhooksAttemptCompletedQueue, consumerName: "webhook-service.attempt-completed");
 
+builder.Services.Configure<PendingSweepOptions>(builder.Configuration.GetSection(PendingSweepOptions.Section));
+builder.Services.AddSingleton<PendingDeliverySweeper>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PendingDeliverySweeper>());
+
 // Signing secrets are encrypted at rest; fail at start-up (not at first use) if the key is missing.
 builder.Services.AddSingleton(SecretProtector.FromConfiguration(builder.Configuration));
 

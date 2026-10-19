@@ -143,6 +143,57 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
         Assert.Equal("cancelled", (await _pipeline.GetAsync(deliveryId)).Delivery.State);
     }
 
+    [Fact]
+    public async Task Shutdown_lets_an_in_flight_attempt_finish_within_the_drain_timeout()
+    {
+        var url = _pipeline.Stub.Route("drain-ok", TimeSpan.FromMilliseconds(1500), 200);
+        await _pipeline.SendAsync(url);
+        await WaitUntilAsync(() => _pipeline.Stub.For("drain-ok").Count == 1, "the attempt never reached the receiver");
+
+        await _pipeline.Jobs.DisposeAsync(); // SIGTERM equivalent: stop claiming, drain (3 s in tests)
+
+        var (state, outcome, kind) = await LatestJobAsync();
+        Assert.Equal("succeeded", state);
+        Assert.Equal("success", outcome);
+        Assert.Null(kind);
+    }
+
+    [Fact]
+    public async Task Shutdown_cancels_attempts_that_outlive_the_drain_and_releases_them_for_retry()
+    {
+        var url = _pipeline.Stub.Route("drain-slow", TimeSpan.FromSeconds(10), 200);
+        await _pipeline.SendAsync(url, timeoutMs: 15_000);
+        await WaitUntilAsync(() => _pipeline.Stub.For("drain-slow").Count == 1, "the attempt never reached the receiver");
+
+        await _pipeline.Jobs.DisposeAsync(); // the attempt needs 10 s; the drain allows 3 s
+
+        var (state, outcome, kind) = await LatestJobAsync();
+        Assert.Equal("queued", state);          // released for another attempt, not lost and not stuck "running"
+        Assert.Equal("unknown", outcome);      // the receiver may or may not have processed it
+        Assert.Equal("worker_shutdown", kind);
+    }
+
+    private async Task<(string State, string Outcome, string? ErrorKind)> LatestJobAsync()
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(_pipeline.Environment.Database.ConnectionStringFor("jobs", _pipeline.Environment.DatabaseName));
+        await connection.OpenAsync(Ct);
+        await using var cmd = new Npgsql.NpgsqlCommand(
+            "SELECT j.state, e.outcome, e.error_kind FROM jobs.jobs j JOIN jobs.job_executions e ON e.job_id = j.id ORDER BY e.finished_at DESC LIMIT 1", connection);
+        await using var reader = await cmd.ExecuteReaderAsync(Ct);
+        Assert.True(await reader.ReadAsync(Ct), "no execution recorded");
+        return (reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2));
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, string message)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, message);
+            await Task.Delay(50, Ct);
+        }
+    }
+
     private sealed class Pipeline : IAsyncDisposable
     {
         private static readonly Dictionary<string, IPAddress> Dns = new()
@@ -157,6 +208,8 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
 
         public required StubReceiver Stub { get; init; }
 
+        public required TestEnvironment Environment { get; init; }
+
         public Guid Tenant { get; } = Guid.CreateVersion7();
 
         public HttpClient Client => _client ??= Webhooks.CreateClientForTenant(Tenant);
@@ -170,7 +223,7 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
             await webhooks.MigrateAsync();
             var jobs = new JobServiceHostWithClients(environment, webhooks, Dns);
             await jobs.MigrateAsync();
-            return new Pipeline { Webhooks = webhooks, Jobs = jobs, Stub = await StubReceiver.StartAsync() };
+            return new Pipeline { Webhooks = webhooks, Jobs = jobs, Stub = await StubReceiver.StartAsync(), Environment = environment };
         }
 
         public async Task<(EndpointResponse Endpoint, string DeliveryId)> SendAsync(string url, object? payload = null, int? timeoutMs = null, string retryPolicy = "demo-fast")

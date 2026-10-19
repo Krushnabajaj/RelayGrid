@@ -75,6 +75,17 @@ public sealed class Delivery
         return true;
     }
 
+    /// <summary>Records that the stuck-delivery sweep re-requested this delivery (state is unchanged).</summary>
+    public void MarkSwept(DateTimeOffset now)
+    {
+        if (State != DeliveryState.Pending)
+        {
+            throw new InvalidOperationException("Only pending deliveries are swept.");
+        }
+
+        UpdatedAt = DbTime.Truncate(now);
+    }
+
     public void TransitionTo(DeliveryState next, DateTimeOffset now)
     {
         if (!DeliveryStates.CanTransition(State, next))

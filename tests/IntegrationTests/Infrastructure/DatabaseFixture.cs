@@ -31,6 +31,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     private byte[]? _bootstrap;
 
+    // bootstrap.sql updates cluster-wide roles; concurrent runs collide in the catalog ("tuple concurrently updated").
+    private readonly SemaphoreSlim _bootstrapGate = new(1, 1);
+
     public string AdminConnectionString => _container.GetConnectionString();
 
     public string ConnectionStringFor(string service, string database = Database) =>
@@ -65,6 +68,19 @@ public sealed class DatabaseFixture : IAsyncLifetime
     }
 
     private async Task RunBootstrapAsync(string database)
+    {
+        await _bootstrapGate.WaitAsync();
+        try
+        {
+            await RunBootstrapCoreAsync(database);
+        }
+        finally
+        {
+            _bootstrapGate.Release();
+        }
+    }
+
+    private async Task RunBootstrapCoreAsync(string database)
     {
         string[] command =
         [
