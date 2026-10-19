@@ -2,6 +2,30 @@
 
 Actual results only. Each run records date, environment, command and outcome, including failures.
 
+## 2026-10-20 · RG-010 Webhook Service endpoints and subscriptions
+
+**Environment:** Windows 11, .NET SDK 10.0.402, Docker Desktop 29.8.2, Microsoft Testing Platform (xunit.v3 4.0.2), Testcontainers 4.16.0 with `postgres:18.6-alpine`.
+
+| Suite | Command | Result |
+|---|---|---|
+| Build, Debug and Release (warnings are errors) | `dotnet build RelayGrid.slnx -c Release` | Pass, 0 warnings |
+| Unit tests | `dotnet test --project tests/UnitTests` | **96/96 pass**: URL policy (incl. decimal/hex/IPv4-mapped IP forms), blocked ranges and their boundaries, prefixed ids, event type names, cursors, endpoint domain rules |
+| Integration tests (real PostgreSQL, real `bootstrap.sql`, migrations as `rg_webhooks`) | `dotnet test --project tests/IntegrationTests` | **24/24 pass**: CRUD, defaults, validation Problem Details, malformed JSON → 400, Content-Length and chunked bodies over 16 KB → 413, missing tenant → 401, cross-tenant 404 on every operation, keyset paging without gaps or duplicates, PATCH semantics, soft delete, subscription conflicts incl. 8 concurrent identical requests → exactly one, health endpoints, schema ownership, other roles denied (42501) |
+| Whole solution, Release | `dotnet test --solution RelayGrid.slnx -c Release` | 120/120 pass |
+| Vulnerable packages | `dotnet list RelayGrid.slnx package --vulnerable --include-transitive` | None found |
+| Manual smoke on Kestrel against Compose Postgres | `dotnet run -- migrate`, then `dotnet run` + curl | Migration applied as `rg_webhooks`; ready = Healthy; create → 201; metadata IP → 400; 20 KB chunked → 413; OpenAPI lists 4 paths |
+
+### Failures found and fixed
+
+1. **Malformed JSON returned 500** in Development, because minimal APIs throw `BadHttpRequestException` there and the generic handler converted it. Fixed with `BadRequestExceptionHandler`, which applies in every environment.
+2. **An oversized chunked body was read in full under TestServer**, because the host ignored the max-request-body-size feature. The request then failed on validation (400) instead of 413. Fixed by wrapping the body in a limiting stream, so enforcement no longer depends on the host.
+3. The build failed until `global.json` opted into Microsoft Testing Platform. xunit.v3 4.x no longer supports VSTest on the .NET 10 SDK.
+
+### Not covered
+
+* CI on GitHub has not run yet (no remote).
+* Tests ran on Windows only. Linux is expected via CI.
+
 ## 2026-10-19 · M0 infrastructure verification
 
 **Environment:** Windows 11 Home 10.0.26200, Docker Desktop 29.8.2 (WSL2 Linux engine), Git Bash; images `postgres:18.6-alpine`, `rabbitmq:4.3.6-management-alpine`, `redis:8.2.2-alpine`.

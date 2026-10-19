@@ -28,15 +28,23 @@
 * Builders (`EventBuilder`, `EndpointBuilder`) instead of shared fixtures with hidden state.
 * Demo seed data lives in `scripts/demo/` and is flagged `is_sample`.
 
-## Commands (planned; will be confirmed when they exist)
+## Commands (verified 2026-10-20)
+
+Tests run on **Microsoft Testing Platform** (opted in via `global.json`), which xunit.v3 4.x requires on the .NET 10 SDK. Docker must be running for integration tests.
 
 ```bash
-dotnet test tests/UnitTests
+dotnet test
 ```
 
 ```bash
-dotnet test tests/IntegrationTests
+dotnet test --project tests/UnitTests
 ```
+
+```bash
+dotnet test --project tests/IntegrationTests
+```
+
+Planned:
 
 ```bash
 k6 run tests/PerformanceTests/ingest.js

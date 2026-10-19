@@ -23,7 +23,7 @@ Start with [SESSION_HANDOFF.md](SESSION_HANDOFF.md) if you are continuing develo
 | Tracking | [TEST_RESULTS.md](TEST_RESULTS.md) | Actual test runs |
 | Tracking | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), [TASK_BOARD.md](TASK_BOARD.md), [CHANGELOG.md](CHANGELOG.md), [SESSION_HANDOFF.md](SESSION_HANDOFF.md) | Truthful current state |
 
-Documents still to be created when their content exists: `USER_GUIDE.md` (M6), `API_CONTRACTS.md` (M1, generated from OpenAPI + message schemas), `SYSTEM_DIAGRAMS.md` (M4, from the real implementation), `KNOWN_LIMITATIONS.md` (M1), `PERFORMANCE_RESULTS.md` (first k6 run).
+Documents still to be created when their content exists: `USER_GUIDE.md` (M6), `API_CONTRACTS.md` (M1, generated from OpenAPI + message schemas), `SYSTEM_DIAGRAMS.md` (M4, from the real implementation), `PERFORMANCE_RESULTS.md` (first k6 run). [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) exists.
 
 ## Planned repository layout
 
@@ -32,9 +32,10 @@ Directories are created when their first real content arrives. Empty placeholder
 | Path | Purpose | Created in |
 |---|---|---|
 | `docs/` | Documentation (this folder) | M0 ✅ |
+| `.github/workflows` | CI (build, test, vulnerable-package check) | M1 ✅ written, not yet run on GitHub |
 | `src/Gateway/RelayGrid.Gateway` | Public edge: YARP routing, auth, rate limits; hosts Policy module | M2 |
 | `src/Services/PolicyService/RelayGrid.Policy` | Policy module library (API keys, tenant policies, audit) | M2 |
-| `src/Services/WebhookService/RelayGrid.WebhookService` | HookRelay API + outbox relay + result consumer | M1 |
+| `src/Services/WebhookService/RelayGrid.WebhookService` | HookRelay API + outbox relay + result consumer | M1 ✅ (endpoints, subscriptions) |
 | `src/Services/JobProcessingService/RelayGrid.JobProcessingService` | TaskForge worker host | M1 |
 | `src/Services/FailureSimulator/RelayGrid.FailureSimulator` | APIForge controlled receiver | M1 |
 | `src/Hosts/RelayGrid.AllInOne` | Consolidated host (only if hosting Option B is chosen) | M7 |

@@ -7,7 +7,7 @@
 
 **RelayGrid helps developers deliver, test and observe API integrations reliably, even when downstream services fail.**
 
-> **Project status (2026-10-19): milestone M0.** The architecture and decision records are *proposed*. The visual direction is chosen (Switchboard, provisional). Local infrastructure runs and is verified. **No application code exists yet**, and nothing is deployed. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
+> **Project status (2026-10-19): milestone M0.** The architecture and decision records are *proposed*. The visual direction is chosen (Switchboard, provisional). Local infrastructure runs and is verified. The first service (Webhook Service: endpoints and subscriptions) is built and tested. **Event delivery is not implemented yet**, and nothing is deployed. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
 
 ## The problem
 
@@ -52,7 +52,13 @@ Details, ports and reset steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Tests
 
-None yet. The plan is in [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
+120 automated tests pass as of 2026-10-20: 96 unit and 24 integration, run against a real PostgreSQL container. Docker must be running.
+
+```bash
+dotnet test
+```
+
+Results: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) · strategy: [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
 
 ## Deployment
 

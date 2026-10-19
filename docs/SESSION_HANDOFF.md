@@ -2,107 +2,135 @@
 
 > Read this first. Then verify it against the repository: `git log`, `git status`, and the files themselves. If they disagree, the repository wins, and you should fix this document.
 
-**Last updated:** 2026-10-19 (end of session 1, second milestone step)
+**Last updated:** 2026-10-20 (end of session 1, after RG-010)
 
 ## 1. Project summary
 RelayGrid is a portfolio-grade webhook delivery, job processing and observability platform in .NET 10 + React. See [PRODUCT_OVERVIEW.md](PRODUCT_OVERVIEW.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 2. Current phase
-**M0 Foundations, almost done.** Infrastructure runs locally and is verified. The design direction is chosen.
+**M1 vertical slice, started.** The first service exists and is tested.
 
 ## 3. Current milestone
-M0 → M1. Remaining M0 item: RG-007 (CI), which needs the first .NET project and is therefore folded into RG-010.
+M1 (RG-010 to RG-020). RG-010 is done. Next is RG-011.
 
 ## 4. Completed (verified)
-* Planning docs and ten *Proposed* ADRs (commit `66f2a86`).
-* **Design:** the owner chose **A "Switchboard"**, provisionally ("for now, will change later"). It is recorded in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) with contrast-checked tokens. The logo SVGs are in `docs/assets/brand/`.
-* `global.json` pins SDK 10.0.402 (`latestPatch`).
-* `.env.example` and `scripts/setup/init-env.sh` generate random local secrets into a git-ignored `.env`.
-* `docker-compose.yml` runs PostgreSQL 18.6, RabbitMQ 4.3.6 (management) and Redis 8.2.2, all healthy and localhost-only.
-* `scripts/database/bootstrap.sql` (idempotent) creates schemas `policy`, `webhooks`, `jobs` and `simulator`, each with its own role. `scripts/database/verify-isolation.sh` passes **28/28** (see [TEST_RESULTS.md](TEST_RESULTS.md)).
+* Planning docs and ten *Proposed* ADRs.
+* Design: **A "Switchboard"**, accepted provisionally ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)). The logo will be confirmed later; the owner has PNG ideas in `logo-ideas/`, which is untracked on purpose.
+* Local infrastructure via Compose (PostgreSQL 18.6 on **55432**, RabbitMQ 4.3.6, Redis 8.2.2). Schema and role isolation passes 28/28.
+* **Webhook Service (RG-010):** endpoint CRUD and subscriptions, URL policy, Problem Details, 16 KB body limit, health checks, first migration. **120 tests pass** (96 unit, 24 integration). See [TEST_RESULTS.md](TEST_RESULTS.md).
 
 ## 5. Partially implemented
-Nothing.
+* CI workflow `.github/workflows/ci.yml`: written and its steps pass locally, but **it has never run on GitHub** (no remote yet).
+* Tenant isolation: the data layer is done, but the tenant comes from the dev-only header `X-RelayGrid-Dev-Tenant` until M2.
 
 ## 6. Remaining
-[TASK_BOARD.md](TASK_BOARD.md), from RG-010 onward (M1 vertical slice).
+[TASK_BOARD.md](TASK_BOARD.md): RG-011 → RG-020, then M2+.
 
 ## 7. Repository structure (actual)
 ```
-README.md  .gitignore  .editorconfig  .env.example  global.json  docker-compose.yml
-docs/                       planning + tracking docs, adr/, design/, assets/brand/
-scripts/setup/              init-env.sh
-scripts/database/           bootstrap.sql, verify-isolation.sh
-infrastructure/compose/postgres/01-bootstrap.sh
+RelayGrid.slnx  Directory.Build.props  Directory.Packages.props  global.json  dotnet-tools.json
+docker-compose.yml  .env.example  .github/workflows/ci.yml
+src/Services/WebhookService/RelayGrid.WebhookService/
+    Domain/          WebhookEndpoint, Subscription, EndpointUrlPolicy, BlockedAddressRanges, PrefixedId, EventTypeName, RetryPolicyName, DbTime
+    Infrastructure/  WebhooksDbContext (tenant query filters), TenantContext, DatabaseConnection, Migrations/
+    Api/             EndpointsApi, Contracts, Cursor, DevTenantFilter, RequestBodyLimit, BadRequestExceptionHandler
+    Program.cs       (supports `-- migrate`)
+tests/UnitTests/            (no Docker needed)
+tests/IntegrationTests/     Infrastructure/DatabaseFixture + WebhookServiceFactory (Testcontainers)
+scripts/  infrastructure/  docs/
+logo-ideas/   untracked, owner's files: do not commit or delete
 ```
 
 ## 8. Decisions made
-* **Accepted (provisional):** visual direction Switchboard and the Relay Path logo. **All UI styling must go through `tokens.css`**, so the direction can be swapped later.
-* **Proposed** (still awaiting owner review): ADR-0001 to ADR-0010. The work so far is consistent with them (ADR-0001 SDK pin, ADR-0003 schemas and roles).
+* Accepted: Switchboard (provisional). UI styling must go through tokens.
+* Proposed (consistent with the code so far): ADR-0001 to ADR-0010.
+* Implementation choices made this session, all recorded in code comments and docs:
+  * prefixed ids (`ep_` / `sub_` + 32 hex) over UUIDv7;
+  * keyset cursors on (created_at, id);
+  * soft delete for endpoints;
+  * timestamps truncated to microseconds;
+  * migrations as an explicit step;
+  * manual validation rather than the .NET 10 validation generator, for clearer domain error messages;
+  * Microsoft Testing Platform.
 
 ## 9. Technologies and versions in use
-SDK 10.0.402 · postgres:18.6-alpine · rabbitmq:4.3.6-management-alpine · redis:8.2.2-alpine (Redis 8.x licence: RSALv2 / SSPLv1 / AGPLv3, our choice; fine for local development. Valkey is the BSD drop-in alternative if that matters later). Planned packages, to re-check before pinning: Npgsql EF Core 10.0.3, OpenTelemetry 1.20.0, RabbitMQ.Client 7.2.2, Testcontainers 4.16.0.
+SDK 10.0.402 · EF Core 10.0.13 · Npgsql EF 10.0.3 · EFCore.NamingConventions 10.0.1 · Microsoft.AspNetCore.OpenApi 10.0.13 · xunit.v3 4.0.2 · Testcontainers.PostgreSql 4.16.0 · Mvc.Testing 10.0.13 · dotnet-ef 10.0.13 (local tool). Images: postgres:18.6-alpine, rabbitmq:4.3.6-management-alpine, redis:8.2.2-alpine.
 
 ## 10. Run commands
+Load the environment, start the infrastructure, apply migrations, run the service:
 ```bash
-bash scripts/setup/init-env.sh
+set -a; . ./.env; set +a
 ```
 ```bash
 docker compose up -d
 ```
-Postgres is on **127.0.0.1:55432** (not 5432: the owner has a local PostgreSQL there). RabbitMQ UI: http://127.0.0.1:15672.
+```bash
+dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService -- migrate
+```
+```bash
+dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService
+```
+The service listens on http://localhost:5101. Send the `X-RelayGrid-Dev-Tenant: <uuid>` header on `/v1` calls.
 
 ## 11. Test commands
 ```bash
-bash scripts/database/verify-isolation.sh
+dotnet test
 ```
+Docker must be running. `bash scripts/database/verify-isolation.sh` checks the Compose database.
 
 ## 12. Test results / known failures
-28/28 pass, 2026-10-19. There are no unit or integration tests yet.
+120/120 pass (2026-10-20, Debug and Release). No known failures.
 
 ## 13. Database migrations
-None. Schemas exist but are empty.
+`webhooks`: `20261019182748_InitialEndpointsAndSubscriptions`, applied to local Compose. Other schemas are empty.
 
-## 14. Environment (owner's machine, observed 2026-10-19)
-* Windows 11, Git Bash and PowerShell 5.1. In Git Bash, use `MSYS_NO_PATHCONV=1` for `docker exec` commands that pass container paths.
-* Docker Desktop is a per-user install at `%LOCALAPPDATA%\Programs\DockerDesktop`; the agent started it this session.
-* **Node.js 20.16 is end-of-life. Upgrade to Node 24 LTS before M5.**
-* k6 and `gh` are not installed.
-* The project lives under OneDrive (Q5 open). Watch for sync conflicts once `bin/obj` and `node_modules` appear.
+## 14. Environment (owner's machine)
+* Windows 11 with Git Bash. Use `MSYS_NO_PATHCONV=1` when passing container paths to `docker exec`.
+* Docker Desktop is a per-user install at `%LOCALAPPDATA%\Programs\DockerDesktop`. It must be running for the integration tests.
+* The owner's own PostgreSQL occupies port 5432. Don't touch it.
+* Node.js 20.16 is end-of-life. Upgrade to Node 24 before frontend work (M5).
+* k6 and `gh` are not installed. The project is under OneDrive (Q5).
 
 ## 15. Deployment status
-Not deployed; no cloud accounts. Hosting option Q2 is open.
+Not deployed. There is no git remote.
 
 ## 16. Blockers / open owner decisions
-Q2 (hosting), Q3 (sandbox tenants, ADR-0009; needed by M2), Q4 (licence; needed before a public GitHub push), Q5 (OneDrive).
+Q2 (hosting), Q3 (sandbox tenants; needed by M2), Q4 (licence; needed before a public push and the first CI run), Q5 (OneDrive). The logo is deferred by the owner.
 
 ## 17. Relevant files
 | File | Responsibility |
 |---|---|
-| docker-compose.yml | Local infrastructure |
-| scripts/database/bootstrap.sql | Schemas, roles and grants (runs on first Postgres start; idempotent) |
-| scripts/database/verify-isolation.sh | Smoke check for ADR-0003 |
-| docs/DESIGN_SYSTEM.md | Tokens and component rules for the frontend |
-| docs/ARCHITECTURE.md | Source of truth for the design |
-| docs/TASK_BOARD.md | Next tasks |
+| src/.../Api/EndpointsApi.cs | All v1 endpoint and subscription routes |
+| src/.../Infrastructure/WebhooksDbContext.cs | Schema, mappings, tenant query filters |
+| src/.../Domain/EndpointUrlPolicy.cs | Registration-time destination rules |
+| tests/IntegrationTests/Infrastructure/* | Container plus in-memory host used by every integration test |
+| docs/KNOWN_LIMITATIONS.md | What is incomplete or simplified |
 
 ## 18. Next recommended task
-**RG-010 → RG-011:** create `RelayGrid.slnx`, `Directory.Build.props` (`net10.0`, nullable, implicit usings, `TreatWarningsAsErrors`), `Directory.Packages.props` (central package management) and the first project, `src/Services/WebhookService/RelayGrid.WebhookService` (ASP.NET Core minimal API). It connects as `rg_webhooks`, has its first EF Core migration (endpoints, subscriptions) and a health endpoint. Add `tests/IntegrationTests` with a Testcontainers PostgreSQL fixture that runs `bootstrap.sql`, and the CI workflow (RG-007).
+**RG-011: durable event acceptance.**
+* Build `POST /v1/events` (`eventType`, `payload` as a JSON object, ≤ 256 KB) with an `Idempotency-Key` header.
+* In one transaction, insert the event, one `deliveries` row per matching subscription (exact type or `*`, enabled endpoints only), and one `outbox` row per delivery.
+* Return 202 `{ id: "evt_…", deliveries: [...] }`.
+* Add `GET /v1/events/{id}`.
+* Adjust the body limit per route: 256 KB for events, 16 KB elsewhere.
+* No RabbitMQ yet. The relay is RG-012.
 
 ## 19. Acceptance criteria
-* `dotnet build` on a clean checkout: 0 warnings, 0 errors.
-* The migration applies as `rg_webhooks` and creates tables only in `webhooks`.
-* `POST/GET /v1/endpoints` work. Invalid input returns RFC 9457 Problem Details.
-* An integration test (Testcontainers) covers endpoint CRUD, plus the ADR-0003 isolation rule in C#.
-* CI runs build and tests on push. Docs are updated with real output.
+* 202 is returned only after commit. If the database is down, the response is 503 and nothing is half-written.
+* Same key + same body → identical response, with no new rows. Same key + different body → 409.
+* Concurrent duplicates (8 parallel requests, same key) → exactly one event.
+* An event with no matching subscriptions → 202 with zero deliveries.
+* The tenant filter applies to events and deliveries; cross-tenant reads return 404.
+* Tests: Testcontainers integration tests for all of the above, plus unit tests for request hashing.
 
 ## 20. Warnings for the next agent
-* *Proposed* ADRs are not approvals. Switchboard is approved, but provisional.
+* *Proposed* ADRs are not approvals.
 * No cloud accounts, paid resources or domains without asking.
-* No empty projects or placeholder directories.
+* Don't commit or delete `logo-ideas/`.
 * The worker must not poll the database constantly (ARCHITECTURE §9.3a).
-* Never use literal colours or fonts in frontend components; use tokens only.
-* `docker compose down -v` deletes all local data. Use it only deliberately.
+* Never weaken `TreatWarningsAsErrors`. Fix the warning instead.
+* xunit v3 analyzers require `TestContext.Current.CancellationToken` on async calls.
+* `docker compose down -v` deletes all local data.
 
 ## 21. Links
-[ARCHITECTURE](ARCHITECTURE.md) · [DECISIONS](DECISIONS.md) · [ADRs](adr/) · [DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [DEPLOYMENT](DEPLOYMENT.md) · [TEST_RESULTS](TEST_RESULTS.md) · [TROUBLESHOOTING](TROUBLESHOOTING.md)
+[ARCHITECTURE](ARCHITECTURE.md) · [DECISIONS](DECISIONS.md) · [SERVICE_CATALOG](SERVICE_CATALOG.md) · [DEPLOYMENT](DEPLOYMENT.md) · [TEST_RESULTS](TEST_RESULTS.md) · [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md) · [TROUBLESHOOTING](TROUBLESHOOTING.md)

@@ -20,3 +20,7 @@ trim_trailing_whitespace = false
 
 [*.{ps1,cmd,bat}]
 end_of_line = crlf
+
+# EF Core migrations are generated code; analyzers and style rules don't apply.
+[**/Migrations/*.cs]
+generated_code = true

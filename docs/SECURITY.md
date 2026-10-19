@@ -93,4 +93,6 @@ Token bucket per tenant (and per API key for writes), stored in Redis and update
 * No owner accounts, teams or RBAC in the MVP.
 * No Row-Level Security in the MVP.
 * Internal traffic on a free host may traverse the public internet (TLS, authenticated by tokens, but not network-isolated).
-* Development-only shortcuts, when introduced, will be listed here with the milestone that removes them.
+* **Development-only shortcuts in use:**
+  * `X-RelayGrid-Dev-Tenant` header sets the tenant (Webhook Service, `DevAuth:Enabled`). Startup throws if it's enabled in Production. Removed in M2, when the Gateway's internal identity token replaces it.
+  * `Endpoints:AllowInsecureHosts` (`localhost`, `simulator`) permits plain-http endpoints in `appsettings.Development.json` only.

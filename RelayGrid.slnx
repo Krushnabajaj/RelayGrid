@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Services/">
+    <Project Path="src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IntegrationTests/RelayGrid.IntegrationTests.csproj" />
+    <Project Path="tests/UnitTests/RelayGrid.UnitTests.csproj" />
+  </Folder>
+</Solution>

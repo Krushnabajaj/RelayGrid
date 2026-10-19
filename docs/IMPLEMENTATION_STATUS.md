@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-10-19**. Legend: ⬜ not started · 🟨 in progress · 🟦 implemented (builds) · 🟩 tested (named tests pass) · 🚀 deployed · ⭐ demonstrated in live demo.
+Last updated: **2026-10-20**. Legend: ⬜ not started · 🟨 in progress · 🟦 implemented (builds) · 🟩 tested (named tests pass) · 🚀 deployed · ⭐ demonstrated in live demo.
 
 A feature is never marked 🟩 because it compiles. The "Evidence" column must name the test or result.
 
@@ -22,8 +22,11 @@ A feature is never marked 🟩 because it compiles. The "Evidence" column must n
 | Infra | Docker Compose: PostgreSQL, RabbitMQ, Redis (healthy, localhost-only ports) | — | 🟩 | TEST_RESULTS.md 2026-10-19 |
 | Infra | Schema + role per service, enforced by PostgreSQL (ADR-0003) | — | 🟩 | `verify-isolation.sh` 28/28, 2026-10-19 |
 | Infra | `.env` generation, SDK pin | — | 🟩 | TEST_RESULTS.md 2026-10-19 |
-| Infra | CI build + test workflow | — | ⬜ | |
-| HookRelay | Endpoints & subscriptions | FR-W01/02 | ⬜ | |
+| Infra | CI build + test workflow | — | 🟦 written; steps pass locally, not yet run on GitHub | .github/workflows/ci.yml |
+| HookRelay | Endpoints & subscriptions API (CRUD, soft delete, keyset paging) | FR-W01/02 | 🟩 | 24 integration + 96 unit tests, TEST_RESULTS.md 2026-10-20 |
+| HookRelay | Registration-time URL checks (https, no userinfo, private/reserved IPs, ports) | FR-S05 (partial) | 🟩 | EndpointUrlPolicyTests, BlockedAddressRangesTests |
+| Gatekeeper | Request size limit (16 KB management API) and validation Problem Details | FR-G08 | 🟩 | Oversized_* and Invalid_input_* tests |
+| TracePilot | Liveness/readiness endpoints (Webhook Service) | FR-O04 (partial) | 🟩 | Health_endpoints_report_healthy |
 | HookRelay | Durable event acceptance + idempotency | FR-W03/04 | ⬜ | |
 | HookRelay | Delivery + attempt recording | FR-W05/06 | ⬜ | |
 | HookRelay | Retry with backoff + jitter | FR-W07/08 | ⬜ | |
@@ -35,7 +38,7 @@ A feature is never marked 🟩 because it compiles. The "Evidence" column must n
 | TaskForge | Heartbeats, graceful shutdown | FR-J04/05 | ⬜ | |
 | TaskForge | Adaptive dispatch (idle = no polling) | FR-J08 | ⬜ | |
 | Gatekeeper | API keys (hashed), rotation, revocation | FR-G01/02 | ⬜ | |
-| Gatekeeper | Tenant isolation | FR-G03 | ⬜ | |
+| Gatekeeper | Tenant isolation | FR-G03 | 🟨 data layer done (query filters, 404 on foreign ids, tested); tenant still comes from a dev-only header until M2 | Another_tenant_gets_404_* |
 | Gatekeeper | Redis token bucket + headers | FR-G04/05 | ⬜ | |
 | Gatekeeper | Quotas, audit log | FR-G06/07 | ⬜ | |
 | Gatekeeper | Sandbox tenants | FR-G09 | ⬜ blocked on Q3 | |

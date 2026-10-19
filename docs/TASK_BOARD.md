@@ -13,7 +13,7 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 | RG-004 | Upgrade Node.js to 24 LTS; install k6 and GitHub CLI | P0 | — | Todo (owner machine) | `node -v` ≥ 24 | n/a | SESSION_HANDOFF |
 | RG-005 | `global.json` (SDK 10.0.402, latestPatch), `.env.example`, `scripts/setup/init-env.sh` | P0 | — | Done | `dotnet --version` in repo → 10.0.402; generated `.env` has no `change-me` values and is git-ignored | manual, 2026-10-19 | DEPLOYMENT.md |
 | RG-006 | Compose: PostgreSQL 18, RabbitMQ 4.x (management), Redis; healthchecks; role/schema bootstrap script | P0 | RG-005 | Done | `docker compose up` → all healthy; `scripts/database/verify-isolation.sh` passes | verify-isolation.sh | DEPLOYMENT.md (local) |
-| RG-007 | CI workflow: build + unit tests on push/PR | P1 | RG-010 | Todo | Green run on GitHub | CI | TESTING_STRATEGY |
+| RG-007 | CI workflow: build + unit tests on push/PR | P1 | RG-010 | In progress: workflow written, steps pass locally; awaiting first GitHub run | Green run on GitHub | CI | TESTING_STRATEGY |
 | RG-008 | Design system doc from chosen direction | P1 | Q1 | Done | Tokens with measured contrast, type scale, components, logo assets | contrast script | DESIGN_SYSTEM.md |
 | RG-009 | Outline wordmark text to SVG paths (no font dependency) | P2 | brand freeze | Todo | Wordmark renders identically without Archivo installed | visual check | DESIGN_SYSTEM.md |
 
@@ -21,7 +21,7 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 
 | ID | Task | Pri | Depends on | Status | Acceptance criteria | Tests |
 |---|---|---|---|---|---|---|
-| RG-010 | Solution file (`RelayGrid.slnx`), `Directory.Build.props` (net10.0, nullable, warnings as errors), `Directory.Packages.props`; then Webhook Service endpoints + subscriptions API (dev-only tenant header, removed in M2) | P0 | RG-006 | Todo | `dotnet build` green with warnings as errors; CRUD works; validation errors are Problem Details | API integration |
+| RG-010 | Solution file (`RelayGrid.slnx`), `Directory.Build.props` (net10.0, nullable, warnings as errors), `Directory.Packages.props`; then Webhook Service endpoints + subscriptions API (dev-only tenant header, removed in M2) | P0 | RG-006 | Done (2026-10-20, 120 tests) | `dotnet build` green with warnings as errors; CRUD works; validation errors are Problem Details | API integration |
 | RG-011 | Event acceptance: transaction (event + deliveries + outbox), `Idempotency-Key` | P0 | RG-010 | Todo | 202 only after commit; duplicate key → same response; different body → 409 | Testcontainers PG |
 | RG-012 | Outbox relay with publisher confirms; `RelayGrid.Contracts` v1 messages | P0 | RG-011 | Todo | Messages arrive; crash-between-publish-and-mark yields duplicate, not loss | Testcontainers PG+MQ |
 | RG-013 | Job Service: consume `delivery.requested` → idempotent job insert + inbox | P0 | RG-012 | Todo | Duplicate message → 1 job | Testcontainers |

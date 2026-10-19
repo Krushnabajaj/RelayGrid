@@ -2,6 +2,16 @@
 
 Meaningful changes, newest first. Each entry: date, milestone, affected areas, what and why, tests, docs, migration/config impact.
 
+## 2026-10-20 · M1 · RG-010 Webhook Service: endpoints and subscriptions
+
+* **Affected:** `RelayGrid.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `dotnet-tools.json` (dotnet-ef 10.0.13), `global.json` (test runner), `.editorconfig`, `src/Services/WebhookService/**`, `tests/UnitTests/**`, `tests/IntegrationTests/**`, `.github/workflows/ci.yml`, docs.
+* **What:** First service. ASP.NET Core 10 minimal API with EF Core 10 + Npgsql (snake_case, schema `webhooks`, history table in-schema). Endpoint CRUD (soft delete, keyset paging with opaque cursors, PATCH semantics) and subscriptions (unique per endpoint and type, race-safe 409). Registration-time URL policy blocks non-https, userinfo, localhost and private/reserved IP literals, including obfuscated forms. Problem Details for all errors. 16 KB body limit enforced for both Content-Length and chunked bodies. `/health/live` and `/health/ready`. Migrations run via `-- migrate` as `rg_webhooks`. Dev-only tenant header, refused in Production.
+* **Why:** First step of the M1 vertical slice. The endpoint is the root aggregate everything else hangs off.
+* **Tests:** 96 unit + 24 integration (Testcontainers PostgreSQL 18.6 running the real `bootstrap.sql`), all pass in Debug and Release. Kestrel smoke test passes. See TEST_RESULTS.md.
+* **Fixes during the work:** malformed JSON → 400 (was 500 in Development); chunked oversized body → 413 (was host-dependent); opted into Microsoft Testing Platform.
+* **Config impact:** run `-- migrate` once against local Postgres. `RG_WEBHOOKS_DB_PASSWORD` must be in the environment (load `.env`).
+* **Not verified:** CI on GitHub (no remote yet).
+
 ## 2026-10-19 · M0 · Design direction recorded; local infrastructure running
 
 * **Affected:** `docs/DESIGN_SYSTEM.md` (new), `docs/assets/brand/*.svg` (new), `docs/DECISIONS.md`, `global.json`, `.env.example`, `scripts/setup/init-env.sh`, `docker-compose.yml`, `scripts/database/bootstrap.sql`, `scripts/database/verify-isolation.sh`, `infrastructure/compose/postgres/01-bootstrap.sh`, `docs/DEPLOYMENT.md`, `docs/TROUBLESHOOTING.md`, `docs/TEST_RESULTS.md` (new), tracking docs, `README.md`.

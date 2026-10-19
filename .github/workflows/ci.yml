@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build and test (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore RelayGrid.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build RelayGrid.slnx --no-restore --configuration Release
+
+      # Integration tests start real PostgreSQL containers via Testcontainers; ubuntu runners include Docker.
+      - name: Test
+        run: dotnet test --solution RelayGrid.slnx --no-build --configuration Release
+
+      - name: Check for vulnerable packages
+        run: |
+          dotnet list RelayGrid.slnx package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Vulnerable NuGet packages found"
+            exit 1
+          fi
