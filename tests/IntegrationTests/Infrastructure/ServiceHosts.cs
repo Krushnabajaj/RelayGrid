@@ -66,6 +66,8 @@ public class WebhookServiceHost(Func<TestEnvironment> environment) : WebApplicat
         {
             builder.UseSetting(key, value);
         }
+
+        builder.ConfigureTestServices(services => services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(LogCapture.Instance));
     }
 }
 
@@ -98,6 +100,7 @@ public sealed class JobServiceHost(TestEnvironment environment, WebhookServiceHo
 
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(LogCapture.Instance);
             services.AddHttpClient(WebhookDeliveryExecutor.DispatchClient).ConfigurePrimaryHttpMessageHandler(() => webhooks.Server.CreateHandler());
             services.AddHttpClient(WebhookDeliveryExecutor.DeliveryClient).ConfigurePrimaryHttpMessageHandler(sp =>
                 SsrfGuard.CreateHandler(sp.GetRequiredService<IOptions<OutboundOptions>>().Value, (host, _) =>

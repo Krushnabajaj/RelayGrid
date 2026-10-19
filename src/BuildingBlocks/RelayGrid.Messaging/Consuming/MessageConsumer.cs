@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +9,7 @@ using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using RelayGrid.Contracts;
 using RelayGrid.Messaging.Inbox;
+using RelayGrid.Observability;
 
 namespace RelayGrid.Messaging.Consuming;
 
@@ -84,6 +86,12 @@ public sealed class MessageConsumer<TContext, TMessage, THandler>(
 
     private async Task OnReceivedAsync(IChannel channel, BasicDeliverEventArgs delivery, CancellationToken ct)
     {
+        // A consumer span that continues the producer's trace; whatever the handler writes (jobs, outbox rows) inherits it.
+        using var activity = TraceContext.StartFrom($"process {consumer.Queue}", ActivityKind.Consumer, ReadHeader(delivery.BasicProperties, "traceparent"));
+        activity?.SetTag("messaging.system", "rabbitmq");
+        activity?.SetTag("messaging.destination.name", consumer.Queue);
+        activity?.SetTag("messaging.message.id", delivery.BasicProperties.MessageId);
+
         TMessage? message;
         try
         {
@@ -92,6 +100,7 @@ public sealed class MessageConsumer<TContext, TMessage, THandler>(
         catch (JsonException ex)
         {
             logger.LogError(ex, "Poison message {MessageId} on {Queue}: not valid {Type}; dead-lettering", delivery.BasicProperties.MessageId, consumer.Queue, typeof(TMessage).Name);
+            Count("poison", activity);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
             return;
         }
@@ -99,6 +108,7 @@ public sealed class MessageConsumer<TContext, TMessage, THandler>(
         if (message is null || message.MessageId == Guid.Empty)
         {
             logger.LogError("Poison message {MessageId} on {Queue}: empty or missing messageId; dead-lettering", delivery.BasicProperties.MessageId, consumer.Queue);
+            Count("poison", activity);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false, ct);
             return;
         }
@@ -107,6 +117,7 @@ public sealed class MessageConsumer<TContext, TMessage, THandler>(
         {
             var processed = await ProcessAsync(message, ct);
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, ct);
+            Count(processed ? "processed" : "duplicate", activity);
             if (!processed)
             {
                 logger.LogInformation("Duplicate message {MessageId} ({Type}) skipped by {Consumer}", message.MessageId, message.MessageType, consumer.ConsumerName);
@@ -114,10 +125,28 @@ public sealed class MessageConsumer<TContext, TMessage, THandler>(
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            Count("failed", activity);
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             logger.LogWarning(ex, "Handling {MessageId} ({Type}) failed; requeueing (redelivered: {Redelivered})", message.MessageId, message.MessageType, delivery.Redelivered);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true, CancellationToken.None);
         }
     }
+
+    private void Count(string result, Activity? activity)
+    {
+        activity?.SetTag("relaygrid.consume.result", result);
+        RelayGridTelemetry.MessagesConsumed.Add(1, new("messaging.destination.name", consumer.Queue), new("result", result));
+    }
+
+    private static string? ReadHeader(IReadOnlyBasicProperties properties, string name) =>
+        properties.Headers?.TryGetValue(name, out var value) == true
+            ? value switch
+            {
+                byte[] bytes => System.Text.Encoding.UTF8.GetString(bytes),
+                string text => text,
+                _ => null,
+            }
+            : null;
 
     /// <returns>False when the message had already been processed (duplicate).</returns>
     internal async Task<bool> ProcessAsync(TMessage message, CancellationToken ct)

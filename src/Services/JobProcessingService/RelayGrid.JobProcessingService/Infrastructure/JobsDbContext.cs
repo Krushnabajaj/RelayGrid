@@ -44,6 +44,7 @@ public sealed class JobsDbContext(DbContextOptions<JobsDbContext> options, ITena
             j.Property(x => x.State).HasConversion(v => JobStates.ToName(v), v => JobStates.Parse(v)).HasMaxLength(32);
             j.Property(x => x.LeaseOwner).HasMaxLength(128);
             j.Property(x => x.LastError).HasMaxLength(1000);
+            j.Property(x => x.TraceParent).HasMaxLength(64);
             j.HasIndex(x => x.DedupKey).IsUnique();
             j.HasIndex(x => x.RunAt).HasFilter("state = 'queued'").HasDatabaseName("ix_jobs_due");                     // claiming
             j.HasIndex(x => x.LeaseExpiresAt).HasFilter("state = 'running'").HasDatabaseName("ix_jobs_leases");     // recovery

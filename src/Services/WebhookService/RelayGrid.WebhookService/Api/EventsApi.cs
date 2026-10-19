@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +7,7 @@ using Npgsql;
 using RelayGrid.WebhookService.Domain;
 using RelayGrid.Contracts;
 using RelayGrid.Messaging.Outbox;
+using RelayGrid.Observability;
 using RelayGrid.WebhookService.Infrastructure;
 
 namespace RelayGrid.WebhookService.Api;
@@ -80,6 +82,9 @@ internal static class EventsApi
             return await Replay(http, db, winner, requestHash!, ct);
         }
 
+        RelayGridTelemetry.EventsAccepted.Add(1);
+        Activity.Current?.SetTag("relaygrid.event_id", PrefixedId.Format(PrefixedId.Event, evt.Id));
+        Activity.Current?.SetTag("relaygrid.deliveries", deliveries.Count);
         return AcceptedResult(evt, deliveries);
     }
 

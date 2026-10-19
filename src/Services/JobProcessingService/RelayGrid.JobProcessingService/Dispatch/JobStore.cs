@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using RelayGrid.Contracts;
 using RelayGrid.JobProcessingService.Domain;
 using RelayGrid.JobProcessingService.Infrastructure;
 using RelayGrid.Messaging.Outbox;
+using RelayGrid.Observability;
 
 namespace RelayGrid.JobProcessingService.Dispatch;
 
@@ -27,9 +29,9 @@ public sealed class JobStore(JobsDbContext db, TimeProvider clock)
         var now = Now();
         var inserted = await db.Database.ExecuteSqlAsync($"""
             INSERT INTO jobs.jobs (id, tenant_id, job_type, dedup_key, delivery_id, replay_generation, retry_policy, state,
-                                   attempt_count, max_attempts, run_at, lease_token, created_at, updated_at)
+                                   attempt_count, max_attempts, run_at, lease_token, created_at, updated_at, trace_parent)
             VALUES ({Guid.CreateVersion7(now)}, {request.TenantId}, {Job.WebhookDeliverType}, {request.DedupKey}, {request.DeliveryId},
-                    {request.ReplayGeneration}, {policy.Name}, 'queued', 0, {policy.MaxAttempts}, {now}, 0, {now}, {now})
+                    {request.ReplayGeneration}, {policy.Name}, 'queued', 0, {policy.MaxAttempts}, {now}, 0, {now}, {now}, {TraceContext.CurrentTraceParent()})
             ON CONFLICT (dedup_key) DO NOTHING
             """, ct);
         return inserted == 1;
@@ -144,7 +146,7 @@ public sealed class JobStore(JobsDbContext db, TimeProvider clock)
                 new DeliveryAttemptCompletedV1(
                     Guid.CreateVersion7(now), now, claimed.TenantId, claimed.DeliveryId, claimed.Id, claimed.ReplayGeneration, claimed.AttemptCount,
                     result.Outcome, result.StatusCode, (int)result.Duration.TotalMilliseconds, result.ErrorKind, Truncate(result.ErrorMessage, 1000),
-                    result.ResponseSnippet, startedAt, now, deliveryState, nextAttemptAt, Superseded: !applied, TraceId: null),
+                    result.ResponseSnippet, startedAt, now, deliveryState, nextAttemptAt, Superseded: !applied, TraceId: Activity.Current?.TraceId.ToHexString()),
                 now));
         }
 

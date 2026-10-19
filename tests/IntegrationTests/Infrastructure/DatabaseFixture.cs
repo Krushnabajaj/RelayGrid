@@ -27,6 +27,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
         .WithDatabase(Database)
         .WithUsername(AdminUser)
         .WithPassword(AdminPassword)
+        // Every isolated test database gets its own connection pool; the default 100 connections is too few for the suite.
+        .WithCommand("-c", "max_connections=500")
         .Build();
 
     private byte[]? _bootstrap;
@@ -42,6 +44,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
             Username = $"rg_{service}",
             Password = RolePasswords[service],
             Database = database,
+            // Short-lived test databases: let idle pooled connections close soon after a test finishes.
+            ConnectionIdleLifetime = 15,
+            ConnectionPruningInterval = 5,
         }.ConnectionString;
 
     public async ValueTask InitializeAsync()

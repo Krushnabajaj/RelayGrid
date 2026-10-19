@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RelayGrid.Contracts;
+using RelayGrid.Observability;
 
 namespace RelayGrid.Messaging.Outbox;
 
@@ -37,7 +38,8 @@ public sealed class OutboxMessage
             Id = message.MessageId,
             MessageType = message.MessageType,
             Payload = JsonSerializer.Serialize(message, MessageJson.Options),
-            TraceParent = traceParent,
+            // Capturing the current span here is what lets one trace continue across the async hop (ADR-0005).
+            TraceParent = traceParent ?? TraceContext.CurrentTraceParent(),
             CreatedAt = now,
         };
 

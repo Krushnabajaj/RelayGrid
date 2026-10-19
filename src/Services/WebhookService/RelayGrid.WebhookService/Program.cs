@@ -3,12 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using RelayGrid.Contracts;
 using RelayGrid.Messaging;
+using RelayGrid.Observability;
 using RelayGrid.WebhookService.Api;
 using RelayGrid.WebhookService.Domain;
 using RelayGrid.WebhookService.Infrastructure;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddRelayGridObservability("webhook-service");
 
 if (builder.Configuration.GetValue<bool>("DevAuth:Enabled") && builder.Environment.IsProduction())
 {
@@ -64,6 +66,7 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 }
 
 app.UseExceptionHandler();
+app.UseRelayGridCorrelation();
 app.UseStatusCodePages();
 app.UseManagementApiBodyLimit();
 

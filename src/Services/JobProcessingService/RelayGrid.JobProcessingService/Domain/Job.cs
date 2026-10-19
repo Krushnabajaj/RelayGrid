@@ -80,6 +80,9 @@ public sealed class Job
 
     public DateTimeOffset? CancelRequestedAt { get; set; }
 
+    /// <summary>W3C traceparent of the request that created the job: attempts continue (or link to) that trace.</summary>
+    public string? TraceParent { get; set; }
+
     public string? LastError { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

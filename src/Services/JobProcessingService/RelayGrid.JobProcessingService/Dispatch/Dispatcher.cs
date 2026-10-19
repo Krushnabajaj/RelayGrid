@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.Extensions.Options;
 using RelayGrid.JobProcessingService.Delivery;
 using RelayGrid.JobProcessingService.Domain;
 using RelayGrid.Messaging.Outbox;
+using RelayGrid.Observability;
 
 namespace RelayGrid.JobProcessingService.Dispatch;
 
@@ -109,6 +111,16 @@ public sealed class Dispatcher(
     {
         await Task.Yield();
         var started = clock.GetUtcNow();
+        RelayGridTelemetry.ClaimLag.Record(Math.Max(0, (started - job.RunAt).TotalSeconds));
+
+        // The first attempt continues the event's trace; later attempts (possibly hours later) start a linked trace.
+        using var activity = job.AttemptCount <= 1
+            ? TraceContext.StartFrom("deliver webhook", ActivityKind.Internal, job.TraceParent)
+            : TraceContext.StartLinked("deliver webhook (retry)", ActivityKind.Internal, job.TraceParent);
+        activity?.SetTag("relaygrid.job_id", job.Id.ToString());
+        activity?.SetTag("relaygrid.delivery_id", $"dlv_{job.DeliveryId:N}");
+        activity?.SetTag("relaygrid.attempt", job.AttemptCount);
+        activity?.SetTag("relaygrid.tenant_id", job.TenantId.ToString());
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -126,6 +138,20 @@ public sealed class Dispatcher(
             {
                 logger.LogError(ex, "Job {JobId} attempt {Attempt} failed unexpectedly", job.Id, job.AttemptCount);
                 result = new AttemptResult(AttemptDisposition.Unknown, null, "worker_error", ex.Message, null, clock.GetUtcNow() - started);
+            }
+
+            activity?.SetTag("relaygrid.outcome", result.Outcome);
+            activity?.SetTag("http.response.status_code", result.StatusCode);
+            if (result.Disposition is not (AttemptDisposition.Success or AttemptDisposition.Deferred or AttemptDisposition.Abandon))
+            {
+                activity?.SetStatus(ActivityStatusCode.Error, result.ErrorKind);
+            }
+
+            if (result.Disposition is not (AttemptDisposition.Deferred or AttemptDisposition.Abandon))
+            {
+                KeyValuePair<string, object?>[] tags = [new("outcome", result.Outcome), new("status_class", RelayGridTelemetry.StatusClass(result.StatusCode))];
+                RelayGridTelemetry.DeliveryAttempts.Add(1, tags);
+                RelayGridTelemetry.DeliveryDuration.Record(result.Duration.TotalMilliseconds, new KeyValuePair<string, object?>("outcome", result.Outcome));
             }
 
             // Recording the result must not be cut short by shutdown, or the attempt would only surface via lease recovery.

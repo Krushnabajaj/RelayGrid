@@ -1,8 +1,11 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using RelayGrid.Contracts;
+using RelayGrid.Observability;
 
 namespace RelayGrid.Messaging.Outbox;
 
@@ -94,8 +97,14 @@ public sealed class OutboxRelay<TContext>(
             {
                 try
                 {
-                    await publisher.PublishAsync(message.ToOutgoing(), ct);
+                    // A producer span in the original request's trace; its id travels in the message's traceparent header.
+                    using var activity = TraceContext.StartFrom($"publish {message.MessageType}", ActivityKind.Producer, message.TraceParent);
+                    activity?.SetTag("messaging.system", "rabbitmq");
+                    activity?.SetTag("messaging.destination.name", Topology.EventsExchange);
+                    activity?.SetTag("messaging.message.id", message.Id.ToString());
+                    await publisher.PublishAsync(message.ToOutgoing() with { TraceParent = activity?.Id ?? message.TraceParent }, ct);
                     message.MarkPublished(clock.GetUtcNow());
+                    RelayGridTelemetry.MessagesPublished.Add(1, new KeyValuePair<string, object?>("messaging.message.type", message.MessageType));
                     total++;
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested)

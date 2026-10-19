@@ -7,10 +7,12 @@ using RelayGrid.JobProcessingService.Delivery;
 using RelayGrid.JobProcessingService.Dispatch;
 using RelayGrid.JobProcessingService.Infrastructure;
 using RelayGrid.Messaging;
+using RelayGrid.Observability;
 using RelayGrid.Outbound;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddRelayGridObservability("job-service");
 
 if (builder.Configuration.GetValue<bool>("DevAuth:Enabled") && builder.Environment.IsProduction())
 {
@@ -79,6 +81,7 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
 }
 
 app.UseExceptionHandler();
+app.UseRelayGridCorrelation();
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())

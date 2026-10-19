@@ -176,6 +176,50 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
         Assert.Equal("worker_shutdown", kind);
     }
 
+    [Fact]
+    public async Task One_event_is_one_trace_from_the_api_call_through_the_broker_to_the_delivery_attempt()
+    {
+        using var spans = new SpanCapture();
+        var url = _pipeline.Stub.Route("traced", 200);
+        var endpoint = await (await _pipeline.Client.PostAsJsonAsync("/v1/endpoints", new { url, retryPolicy = "demo-fast" }, Ct)).Content.ReadFromJsonAsync<EndpointResponse>(Ct);
+        await _pipeline.Client.PostAsJsonAsync($"/v1/endpoints/{endpoint!.Id}/subscriptions", new { eventType = "invoice.paid" }, Ct);
+
+        var response = await _pipeline.Client.PostAsJsonAsync("/v1/events", new { eventType = "invoice.paid", payload = new { id = 7 } }, Ct);
+        var traceId = response.Headers.GetValues("X-Correlation-Id").Single();  // defaults to the request's trace id
+        var deliveryId = (await response.Content.ReadFromJsonAsync<EventAcceptedResponse>(Ct))!.Deliveries.Single().Id;
+        var detail = await _pipeline.WaitForStateAsync(deliveryId, "succeeded", TimeSpan.FromSeconds(30));
+
+        Assert.Matches("^[0-9a-f]{32}$", traceId);
+        Assert.Equal(traceId, Assert.Single(detail.Attempts).TraceId); // the dashboard can link the attempt to the original request
+        await WaitUntilAsync(() => spans.InTrace(traceId).Any(s => s.Name == "process webhooks.delivery-attempt-completed"), "result consumption span missing");
+        var names = spans.InTrace(traceId).Select(s => s.Name).ToHashSet();
+        Assert.Contains("publish delivery.requested", names);                 // Webhook Service outbox relay
+        Assert.Contains("process jobs.delivery-requested", names);            // Job Service consumer
+        Assert.Contains("deliver webhook", names);                            // the attempt
+        Assert.Contains("publish delivery.attempt-completed", names);         // Job Service outbox relay
+        Assert.Contains("process webhooks.delivery-attempt-completed", names); // back in the Webhook Service
+        var deliver = spans.InTrace(traceId).Single(s => s.Name == "deliver webhook");
+        Assert.Equal("success", deliver.Tags["relaygrid.outcome"]);
+        Assert.Equal(deliveryId, deliver.Tags["relaygrid.delivery_id"]);
+    }
+
+    [Fact]
+    public async Task Secrets_tokens_and_payloads_never_appear_in_logs()
+    {
+        const string payloadMarker = "PAYLOAD-MARKER-6f1c2e";
+        var url = _pipeline.Stub.Route("quiet", 500, 200);
+        var (endpoint, deliveryId) = await _pipeline.SendAsync(url, payload: new { secretNote = payloadMarker });
+        await _pipeline.WaitForStateAsync(deliveryId, "succeeded", TimeSpan.FromSeconds(30));
+
+        var logs = LogCapture.Instance.Entries.ToList();
+        var deliveryGuid = Guid.ParseExact(deliveryId[4..], "N").ToString();
+        Assert.Contains(logs, l => l.Contains(deliveryGuid, StringComparison.Ordinal)); // the attempts were logged…
+        Assert.DoesNotContain(logs, l => l.Contains(endpoint.SigningSecret!, StringComparison.Ordinal));
+        Assert.DoesNotContain(logs, l => l.Contains(endpoint.SigningSecret![6..], StringComparison.Ordinal)); // not even the key part
+        Assert.DoesNotContain(logs, l => l.Contains(TestEnvironment.InternalToken, StringComparison.Ordinal));
+        Assert.DoesNotContain(logs, l => l.Contains(payloadMarker, StringComparison.Ordinal));
+    }
+
     private async Task<(string State, string Outcome, string? ErrorKind)> LatestJobAsync()
     {
         await using var connection = new Npgsql.NpgsqlConnection(_pipeline.Environment.Database.ConnectionStringFor("jobs", _pipeline.Environment.DatabaseName));
