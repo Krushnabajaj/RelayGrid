@@ -1,8 +1,13 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/relaygrid-wordmark-dark.svg">
+  <img alt="RelayGrid" src="docs/assets/brand/relaygrid-wordmark-light.svg" width="184" height="40">
+</picture>
+
 # RelayGrid
 
 **RelayGrid helps developers deliver, test and observe API integrations reliably, even when downstream services fail.**
 
-> **Project status (2026-10-19): planning.** The architecture, decisions and visual directions are *proposed* and awaiting owner review. **No application code exists yet**, nothing is deployed, and no tests have run. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
+> **Project status (2026-10-19): milestone M0.** The architecture and decision records are *proposed*. The visual direction is chosen (Switchboard, provisional). Local infrastructure runs and is verified. **No application code exists yet**, and nothing is deployed. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
 
 ## The problem
 
@@ -29,7 +34,21 @@ Four backend services (Gateway with a Policy module, Webhook Service, Job Servic
 
 ## Local setup
 
-Not available yet. Milestone M0 adds Docker Compose for PostgreSQL, RabbitMQ and Redis. Prerequisites will be: Docker Desktop, .NET SDK 10.0.4xx, Node.js 24 LTS.
+Only the infrastructure exists so far. PostgreSQL, RabbitMQ and Redis run in Docker Compose (verified 2026-10-19). Prerequisites: Docker Desktop, .NET SDK 10.0.4xx, bash (Git Bash on Windows).
+
+```bash
+bash scripts/setup/init-env.sh
+```
+
+```bash
+docker compose up -d
+```
+
+```bash
+bash scripts/database/verify-isolation.sh
+```
+
+Details, ports and reset steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Tests
 

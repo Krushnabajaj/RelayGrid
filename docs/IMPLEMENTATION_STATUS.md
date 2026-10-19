@@ -12,14 +12,16 @@ A feature is never marked 🟩 because it compiles. The "Evidence" column must n
 | Architecture proposal | 🟨 proposed, awaiting review | docs/ARCHITECTURE.md |
 | ADR-0001…0010 | 🟨 proposed | docs/DECISIONS.md |
 | Free-tier research | 🟦 recorded | docs/DEPLOYMENT_AND_COSTS.md (checked 2026-10-19) |
-| Visual design directions | 🟨 3 proposals, awaiting choice | docs/design/design-directions.html |
-| Design system | ⬜ blocked on Q1 | — |
+| Visual design directions | 🟩 owner chose A "Switchboard" (provisional), 2026-10-19 | docs/DECISIONS.md |
+| Design system + logo assets | 🟦 written; contrast measured by script | docs/DESIGN_SYSTEM.md, docs/assets/brand/ |
 
 ## Product features
 
 | Module | Feature | Req | Status | Evidence |
 |---|---|---|---|---|
-| Infra | Docker Compose: PostgreSQL, RabbitMQ, Redis | — | ⬜ | |
+| Infra | Docker Compose: PostgreSQL, RabbitMQ, Redis (healthy, localhost-only ports) | — | 🟩 | TEST_RESULTS.md 2026-10-19 |
+| Infra | Schema + role per service, enforced by PostgreSQL (ADR-0003) | — | 🟩 | `verify-isolation.sh` 28/28, 2026-10-19 |
+| Infra | `.env` generation, SDK pin | — | 🟩 | TEST_RESULTS.md 2026-10-19 |
 | Infra | CI build + test workflow | — | ⬜ | |
 | HookRelay | Endpoints & subscriptions | FR-W01/02 | ⬜ | |
 | HookRelay | Durable event acceptance + idempotency | FR-W03/04 | ⬜ | |
@@ -42,8 +44,8 @@ A feature is never marked 🟩 because it compiles. The "Evidence" column must n
 | APIForge | SSRF guard | FR-S05 | ⬜ | |
 | TracePilot | OTel traces across hops | FR-O01 | ⬜ | |
 | TracePilot | Metrics, logs, health | FR-O02–04 | ⬜ | |
-| Web | Dashboard screens | FR-O05, FR-W14 | ⬜ blocked on Q1 | |
-| Web | Landing page + guided demo | — | ⬜ blocked on Q1 | |
+| Web | Dashboard screens | FR-O05, FR-W14 | ⬜ (design unblocked) | |
+| Web | Landing page + guided demo | — | ⬜ (design unblocked) | |
 | Deploy | Public demo | — | ⬜ blocked on Q2 | |
 
 ## MVP acceptance criteria (brief §13)

@@ -17,10 +17,13 @@ Start with [SESSION_HANDOFF.md](SESSION_HANDOFF.md) if you are continuing develo
 | Engineers | [REQUIREMENTS.md](REQUIREMENTS.md) | Functional and non-functional requirements |
 | Operators | [DEPLOYMENT_AND_COSTS.md](DEPLOYMENT_AND_COSTS.md) | Hosting options, free-tier limits, teardown |
 | Decisions | [DECISIONS.md](DECISIONS.md), [adr/](adr/) | Why things are the way they are; open questions |
-| Design | [design/design-directions.html](design/design-directions.html) | Three visual directions awaiting approval (open in a browser) |
+| Design | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [assets/brand/](assets/brand/) | Chosen direction "Switchboard" (provisional): tokens, type, components, logo |
+| Design | [design/design-directions.html](design/design-directions.html) | Original three proposals (open in a browser) |
+| Operators | [DEPLOYMENT.md](DEPLOYMENT.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Local setup (verified), known problems and fixes |
+| Tracking | [TEST_RESULTS.md](TEST_RESULTS.md) | Actual test runs |
 | Tracking | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), [TASK_BOARD.md](TASK_BOARD.md), [CHANGELOG.md](CHANGELOG.md), [SESSION_HANDOFF.md](SESSION_HANDOFF.md) | Truthful current state |
 
-Documents still to be created when their content exists: `USER_GUIDE.md` (M6), `API_CONTRACTS.md` (M1, generated from OpenAPI + message schemas), `SYSTEM_DIAGRAMS.md` (M4, from the real implementation), `DEPLOYMENT.md` (M0 local / M7 cloud), `TROUBLESHOOTING.md` (M1), `DESIGN_SYSTEM.md` (after design approval), `KNOWN_LIMITATIONS.md` (M1), `TEST_RESULTS.md` (first test run), `PERFORMANCE_RESULTS.md` (first k6 run).
+Documents still to be created when their content exists: `USER_GUIDE.md` (M6), `API_CONTRACTS.md` (M1, generated from OpenAPI + message schemas), `SYSTEM_DIAGRAMS.md` (M4, from the real implementation), `KNOWN_LIMITATIONS.md` (M1), `PERFORMANCE_RESULTS.md` (first k6 run).
 
 ## Planned repository layout
 

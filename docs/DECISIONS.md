@@ -19,7 +19,7 @@ Index of architecture and product decisions. Full reasoning lives in [adr/](adr/
 
 | # | Question | Why it matters | Blocks |
 |---|---|---|---|
-| Q1 | Which visual direction (A, B or C), and which logo concept? | Branding is the owner's decision | Design system, frontend (M5+) |
+| ~~Q1~~ | ~~Which visual direction and logo?~~ **Answered 2026-10-19: A, Switchboard (with its Relay Path logo), provisional.** Default theme assumed dark-first with a full light theme; owner may revise. | Branding is the owner's decision | Unblocked |
 | Q2 | Cloud hosting: Option A (Oracle Always Free, card for verification), B (no card, sleeping host) or C (local only)? | Payment-method requirement; demo behaviour | Deployment (M7) |
 | Q3 | Approve ADR-0009 (sandbox tenants, no user accounts in MVP)? | Security assumption and scope | Gateway auth (M2), demo (M6) |
 | Q4 | Repository licence (MIT, Apache-2.0, or none/all rights reserved)? | Public portfolio repo; hard to change after contributions | Public GitHub push |
@@ -29,6 +29,7 @@ Index of architecture and product decisions. Full reasoning lives in [adr/](adr/
 
 | Date | Decision | Status |
 |---|---|---|
+| 2026-10-19 | Visual direction A "Switchboard" and logo "Relay Path", recorded in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Owner said "for now, will change later", so all UI styling must go through a single token file, keeping a later change of direction cheap | **Accepted (provisional)** |
 | 2026-10-19 | "RelayGrid" remains a working name; no domain purchase | Accepted (from brief) |
 | 2026-10-19 | No pricing page, testimonials, customer logos or usage claims on the landing page | Accepted (from brief) |
 | 2026-10-19 | Ordered delivery, per-endpoint circuit breaker, RLS, owner accounts, payload transformations: deferred beyond MVP | Proposed |
