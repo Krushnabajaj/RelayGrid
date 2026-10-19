@@ -3,34 +3,42 @@ using Microsoft.AspNetCore.Http.Features;
 namespace RelayGrid.WebhookService.Api;
 
 /// <summary>
-/// Caps request bodies under /v1 (SECURITY.md §6). A declared Content-Length over the limit gets 413 immediately.
-/// Bodies without one (chunked) are wrapped in a stream that fails with 413 as soon as the limit is crossed, so
-/// the guarantee doesn't depend on the host honouring the max-request-body-size feature.
+/// Caps request bodies under /v1 (SECURITY.md §6): 256 KB for event ingestion, 16 KB for everything else.
+/// A declared Content-Length over the limit gets 413 immediately. Bodies without one (chunked) are wrapped in a
+/// stream that fails with 413 as soon as the limit is crossed, so the guarantee doesn't depend on the host.
 /// </summary>
 internal static class RequestBodyLimit
 {
     public const long ManagementApiBytes = 16 * 1024;
+    public const string ItemKey = "RelayGrid.RequestBodyLimit";
+
+    public static long For(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method) && request.Path.Equals("/v1/events", StringComparison.OrdinalIgnoreCase)
+            ? EventsApi.MaxBodyBytes
+            : ManagementApiBytes;
 
     public static IApplicationBuilder UseManagementApiBodyLimit(this IApplicationBuilder app) => app.Use(async (context, next) =>
     {
         if (context.Request.Path.StartsWithSegments("/v1", StringComparison.OrdinalIgnoreCase))
         {
-            if (context.Request.ContentLength > ManagementApiBytes)
+            var limit = For(context.Request);
+            context.Items[ItemKey] = limit;
+            if (context.Request.ContentLength > limit)
             {
                 await TypedResults.Problem(
                         statusCode: StatusCodes.Status413PayloadTooLarge,
                         title: "Request body too large",
-                        detail: $"The limit for this API is {ManagementApiBytes} bytes.")
+                        detail: $"The limit for this API is {limit} bytes.")
                     .ExecuteAsync(context);
                 return;
             }
 
             if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } feature)
             {
-                feature.MaxRequestBodySize = ManagementApiBytes;
+                feature.MaxRequestBodySize = limit;
             }
 
-            context.Request.Body = new LimitedReadStream(context.Request.Body, ManagementApiBytes);
+            context.Request.Body = new LimitedReadStream(context.Request.Body, limit);
         }
 
         await next(context);

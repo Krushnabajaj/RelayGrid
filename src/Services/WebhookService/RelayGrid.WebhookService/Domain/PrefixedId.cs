@@ -8,6 +8,8 @@ public static class PrefixedId
 {
     public const string Endpoint = "ep";
     public const string Subscription = "sub";
+    public const string Event = "evt";
+    public const string Delivery = "dlv";
 
     public static string Format(string prefix, Guid id) => $"{prefix}_{id:N}";
 

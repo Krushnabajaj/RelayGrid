@@ -27,7 +27,10 @@ A feature is never marked 🟩 because it compiles. The "Evidence" column must n
 | HookRelay | Registration-time URL checks (https, no userinfo, private/reserved IPs, ports) | FR-S05 (partial) | 🟩 | EndpointUrlPolicyTests, BlockedAddressRangesTests |
 | Gatekeeper | Request size limit (16 KB management API) and validation Problem Details | FR-G08 | 🟩 | Oversized_* and Invalid_input_* tests |
 | TracePilot | Liveness/readiness endpoints (Webhook Service) | FR-O04 (partial) | 🟩 | Health_endpoints_report_healthy |
-| HookRelay | Durable event acceptance + idempotency | FR-W03/04 | ⬜ | |
+| HookRelay | Durable event acceptance + idempotency (event + deliveries + outbox in one transaction; replay, 409, concurrent duplicates; 503 when DB is down) | FR-W03/04 | 🟩 | EventsApiTests (14), DatabaseOutageTests, DeliveryLifecycleTests, TEST_RESULTS.md 2026-10-20 |
+| HookRelay | Delivery state machine (transitions enforced; event status derived) | FR-W13 | 🟩 domain only; nothing drives transitions until RG-016 | DeliveryLifecycleTests (all 36 state pairs checked) |
+| HookRelay | Event list/detail API | FR-W14 (partial) | 🟩 | EventsApiTests |
+| Dev experience | Local API explorer (/scalar, Development only, no outbound requests) and narrated demo tour | — | 🟦 verified manually 2026-10-20 | Browser network log: only localhost:5101 |
 | HookRelay | Delivery + attempt recording | FR-W05/06 | ⬜ | |
 | HookRelay | Retry with backoff + jitter | FR-W07/08 | ⬜ | |
 | HookRelay | Dead-letter / failed states | FR-W09 | ⬜ | |

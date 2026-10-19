@@ -6,7 +6,7 @@
 
 **RelayGrid helps developers deliver, test and observe API integrations reliably, even when downstream services fail.**
 
-> **Project status (2026-10-19): milestone M0.** The architecture and decision records are *proposed*. The visual direction is chosen (Switchboard, provisional). Local infrastructure runs and is verified. The first service (Webhook Service: endpoints and subscriptions) is built and tested. **Event delivery is not implemented yet**, and nothing is deployed. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
+> **Project status (2026-10-20): milestone M1 in progress.** The architecture and decision records are *proposed*. The visual direction is chosen (Switchboard, provisional). Local infrastructure runs and is verified. The Webhook Service registers endpoints and durably accepts events with idempotency keys. **Events are stored and queued, but nothing delivers them yet**: the worker and simulator are the next milestones. Nothing is deployed; everything runs on your machine. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
 
 ## The problem
 
@@ -49,9 +49,19 @@ bash scripts/database/verify-isolation.sh
 
 Details, ports and reset steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
+### See it working (local only)
+
+With the Webhook Service running (see DEPLOYMENT.md):
+
+* **Interactive API explorer:** open http://localhost:5101/scalar. Every endpoint is listed; press *Test Request* to send real requests. The tenant header is pre-filled. Assets are served by the service itself, and Scalar's telemetry, AI and sharing features are switched off.
+* **Narrated terminal tour:** `bash scripts/demo/webhook-service-tour.sh` registers endpoints, sends an event, retries it with the same idempotency key, triggers a 409, a blocked metadata URL and a cross-tenant 404, and explains each step.
+* **Request file for your IDE:** [RelayGrid.WebhookService.http](src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.http) (VS Code REST Client, Visual Studio, Rider).
+
+The recruiter-facing demo (a failing webhook retried and recovering on a dashboard timeline) arrives with the worker, simulator and dashboard milestones.
+
 ## Tests
 
-120 automated tests pass as of 2026-10-20: 96 unit and 24 integration, run against a real PostgreSQL container. Docker must be running.
+174 automated tests pass as of 2026-10-20: 128 unit and 46 integration, run against a real PostgreSQL container. Docker must be running.
 
 ```bash
 dotnet test

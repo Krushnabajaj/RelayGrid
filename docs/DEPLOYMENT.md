@@ -99,6 +99,18 @@ Try it. The tenant header is a development-only shortcut until the Gateway exist
 curl -s -X POST http://localhost:5101/v1/endpoints -H "X-RelayGrid-Dev-Tenant: 0199f6a0-0000-7000-8000-000000000001" -H "Content-Type: application/json" -d '{"url":"https://api.example.com/hooks"}'
 ```
 
+### Explore it (Development only, verified 2026-10-20)
+
+* **API explorer:** http://localhost:5101/scalar. It lists every endpoint with a *Test Request* button and pre-fills the dev tenant id `0199f6a0-0000-7000-8000-000000000001`. Its scripts are served by the service itself. Scalar's telemetry, AI agent, MCP and developer-tools (share/deploy) features are disabled in `Program.cs`, so the page never contacts the internet. The browser network log showed only `localhost:5101`.
+* **Narrated tour:**
+
+```bash
+bash scripts/demo/webhook-service-tour.sh
+```
+
+  It refuses to run against anything but localhost.
+* **IDE request file:** `src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.http`.
+
 ### Migrations
 
 Each service owns its migrations (`Infrastructure/Migrations`) and applies them with `-- migrate` as its own database role, never implicitly at start-up. The history table lives in the service's schema (`webhooks.__ef_migrations_history`). To add one:

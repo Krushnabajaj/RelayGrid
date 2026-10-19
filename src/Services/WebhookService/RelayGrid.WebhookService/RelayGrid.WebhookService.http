@@ -1,0 +1,71 @@
+# RelayGrid Webhook Service: local walkthrough.
+# Run requests one by one in VS Code (REST Client extension), Visual Studio 2022+, or JetBrains Rider.
+# Prerequisites: docker compose up -d, then run the service (docs/DEPLOYMENT.md). Everything stays on localhost.
+# Any UUID works as a tenant; change it to start with a clean, isolated tenant.
+
+@base = http://localhost:5101
+@tenant = 0199f6a0-0000-7000-8000-000000000001
+
+### 1. Register an endpoint (a URL that will receive webhooks)
+# @name createEndpoint
+POST {{base}}/v1/endpoints
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{
+  "url": "https://api.example.com/hooks/billing",
+  "description": "Billing service",
+  "retryPolicy": "demo-fast"
+}
+
+### 2. Subscribe it to invoice.paid
+POST {{base}}/v1/endpoints/{{createEndpoint.response.body.$.id}}/subscriptions
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "eventType": "invoice.paid" }
+
+### 3. Send an event (202 = stored, not yet delivered). Run it twice: the second answer is replayed.
+# @name sendEvent
+POST {{base}}/v1/events
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+Idempotency-Key: invoice-inv_1001-paid
+
+{
+  "eventType": "invoice.paid",
+  "payload": { "invoiceId": "inv_1001", "amount": 4200, "currency": "INR" }
+}
+
+### 4. Same key, different body: 409 Conflict
+POST {{base}}/v1/events
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+Idempotency-Key: invoice-inv_1001-paid
+
+{
+  "eventType": "invoice.paid",
+  "payload": { "invoiceId": "inv_1001", "amount": 9999, "currency": "INR" }
+}
+
+### 5. Read the event: payload exactly as sent, its deliveries, and a derived status
+GET {{base}}/v1/events/{{sendEvent.response.body.$.id}}
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+### 6. List events (newest first, cursor paging)
+GET {{base}}/v1/events?limit=10
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+### 7. Blocked destination: the cloud metadata address is rejected (SSRF protection)
+POST {{base}}/v1/endpoints
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "url": "https://169.254.169.254/latest/meta-data" }
+
+### 8. Another tenant can't see the first tenant's event (404)
+GET {{base}}/v1/events/{{sendEvent.response.body.$.id}}
+X-RelayGrid-Dev-Tenant: 0199f6a0-0000-7000-8000-000000000002
+
+### 9. Health
+GET {{base}}/health/ready

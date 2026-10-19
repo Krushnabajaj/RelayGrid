@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using RelayGrid.WebhookService.Api;
 using RelayGrid.WebhookService.Domain;
 using RelayGrid.WebhookService.Infrastructure;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,10 +14,11 @@ if (builder.Configuration.GetValue<bool>("DevAuth:Enabled") && builder.Environme
 }
 
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DatabaseUnavailableExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 // Throw on unreadable bodies in every environment so BadRequestExceptionHandler always shapes the response.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<DevTenantOpenApi>());
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.Configure<EndpointUrlPolicyOptions>(builder.Configuration.GetSection("Endpoints"));
@@ -48,6 +50,19 @@ app.UseManagementApiBodyLimit();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    // Interactive API explorer at /scalar (Development only). Its assets are served by this process, not a CDN.
+    // Everything that could send data to Scalar's cloud (telemetry, AI agent, MCP, share/deploy tools) is disabled:
+    // the project must stay on this machine.
+    app.MapScalarApiReference(options => options
+        .WithTitle("RelayGrid · Webhook Service (local)")
+        .DisableTelemetry()
+        .DisableAgent()
+        .DisableMcp()
+        .HideDeveloperTools()
+        .AddPreferredSecuritySchemes(DevTenantOpenApi.SchemeName)
+        .AddApiKeyAuthentication(DevTenantOpenApi.SchemeName, apiKey => apiKey.Value = DevTenantOpenApi.ExampleTenantId)
+        .DisableDefaultFonts()
+        .HideClientButton());
 }
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
@@ -55,7 +70,8 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 
 app.MapGroup("/v1")
     .AddEndpointFilter(DevTenantFilter.InvokeAsync)
-    .MapEndpointsApi();
+    .MapEndpointsApi()
+    .MapEventsApi();
 
 await app.RunAsync();
 

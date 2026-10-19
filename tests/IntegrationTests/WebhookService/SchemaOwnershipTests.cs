@@ -24,7 +24,7 @@ public sealed class SchemaOwnershipTests(WebhookServiceFactory factory)
             }
         }
 
-        Assert.Equal(["__ef_migrations_history", "endpoints", "subscriptions"], tables.Select(t => t.Table));
+        Assert.Equal(["__ef_migrations_history", "deliveries", "endpoints", "events", "outbox", "subscriptions"], tables.Select(t => t.Table));
         Assert.All(tables, t => Assert.Equal(("webhooks", "rg_webhooks"), (t.Schema, t.Owner)));
     }
 

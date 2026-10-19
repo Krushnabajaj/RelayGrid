@@ -1,12 +1,15 @@
 # Known Limitations
 
-What is incomplete, deliberately simplified, or constrained, as of **2026-10-20**. Each item names the milestone expected to address it, or says it is accepted.
+What is incomplete, deliberately simplified, or constrained, as of **2026-10-20** (after RG-011). Each item names the milestone expected to address it, or says it is accepted.
 
 ## Functionality
 
 | Limitation | Impact | Planned |
 |---|---|---|
-| Only endpoints and subscriptions exist. No events, deliveries, worker, retries or simulator yet | Nothing is delivered yet | M1 (RG-011 → RG-018) |
+| Events are accepted and queued in the outbox, but no relay, worker or simulator exists yet | Deliveries stay `pending`; nothing is sent | M1 (RG-012 → RG-018) |
+| An idempotency key stays reserved for as long as its event is retained (not just 24 h as first drafted) | Stricter than many APIs; a key can't be reused for a new event | Accepted; revisit with retention (DATA_MODEL.md) |
+| Payloads differing only in key order count as different requests for idempotency | A client that re-serialises with different key order gets 409 | Accepted, documented |
+| No max endpoints per tenant, so one event could fan out to many deliveries | Large fan-out in one transaction | Quotas in M2 |
 | No Gateway: the Webhook Service is called directly | No API keys or rate limits | M2 |
 | PATCH cannot clear a field except `description` (send `""`); omitted fields are unchanged | Minor API ergonomics | Accepted for v1 |
 | Concurrent PATCHes to the same endpoint are last-write-wins (no optimistic concurrency) | Rare lost update on simultaneous edits | Revisit when the dashboard edits endpoints (M5) |

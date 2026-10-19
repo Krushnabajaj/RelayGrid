@@ -2,6 +2,24 @@
 
 Meaningful changes, newest first. Each entry: date, milestone, affected areas, what and why, tests, docs, migration/config impact.
 
+## 2026-10-20 · M1 · RG-011 Durable event acceptance, plus a local API explorer
+
+* **Affected:** Webhook Service `Domain/` (WebhookEvent, Delivery, DeliveryState, EventStatus, Idempotency), `Infrastructure/` (OutboxMessage, IntegrationMessages, DbContext, migration `AddEventsDeliveriesOutbox`), `Api/` (EventsApi, EventContracts, DatabaseUnavailableExceptionHandler, DevTenantOpenApi, RequestBodyLimit), `Program.cs`, `Directory.Packages.props` (Scalar.AspNetCore 2.17.14), tests, `RelayGrid.WebhookService.http`, `scripts/demo/webhook-service-tour.sh`, docs.
+* **What:**
+  * `POST /v1/events` writes the event, one delivery per matching enabled endpoint (exact type or `*`, de-duplicated) and one `delivery.requested` v1 outbox message per delivery, all in one transaction. It answers 202 only after commit.
+  * `Idempotency-Key`: same request → original response replayed (`Idempotent-Replayed: true`); different request → 409; concurrent duplicates → exactly one event.
+  * Payload is stored verbatim in a `json` column, so key order and spacing are preserved.
+  * `GET /v1/events` (cursor paging, type filter) and `GET /v1/events/{id}` (payload, deliveries, derived status).
+  * Delivery state machine with every transition enforced.
+  * Unreachable database → 503 + `Retry-After`.
+  * Events accept up to 256 KB; other routes keep 16 KB.
+  * Development-only API explorer at `/scalar`: assets are local, and telemetry, AI agent, MCP and developer tools are disabled.
+* **Why:** RG-011, the durable-acceptance half of the vertical slice. The owner also asked for a way to see and try the system.
+* **Tests:** 128 unit + 46 integration = **174 pass**. The tour script and explorer were checked manually; the browser network log showed only localhost.
+* **Fixes during the work:** xunit v3 `TheoryDataRow` usage; the schema-ownership test updated for the new tables; the tour script's header filter.
+* **Config/migration impact:** run `-- migrate` once (adds `events`, `deliveries`, `outbox`).
+* **Privacy check (owner request):** the repo has no git remote, and nothing is pushed anywhere. .NET CLI telemetry is now disabled for agent-run commands. The project folder is inside OneDrive's synced Desktop, which is the owner's setting (Q5).
+
 ## 2026-10-20 · Brand · Owner's logo adopted everywhere
 
 * **Affected:** `docs/assets/brand/` (27 generated files, five Relay Path SVGs removed), `docs/DESIGN_SYSTEM.md` §1 and §9, `docs/DECISIONS.md`, `README.md` header.

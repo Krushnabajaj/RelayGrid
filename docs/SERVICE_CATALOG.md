@@ -17,7 +17,7 @@
 
 ## webhook-service
 
-> **Status 2026-10-20:** endpoints and subscriptions are implemented and tested (RG-010). Events, deliveries, outbox and consumers aren't built yet.
+> **Status 2026-10-20:** endpoints, subscriptions and durable event acceptance (events + deliveries + outbox in one transaction, idempotency keys) are implemented and tested (RG-010, RG-011). The outbox relay, the attempt-result consumer, replay and cancel aren't built yet. Development-only API explorer at `/scalar`.
 > Project: `src/Services/WebhookService/RelayGrid.WebhookService` · Local URL: `http://localhost:5101` · OpenAPI (Development): `/openapi/v1.json`
 > Migrate: `dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService -- migrate` · Run: `dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService` (load `.env` first, see DEPLOYMENT.md)
 > Tests: `tests/UnitTests/WebhookService`, `tests/IntegrationTests/WebhookService`

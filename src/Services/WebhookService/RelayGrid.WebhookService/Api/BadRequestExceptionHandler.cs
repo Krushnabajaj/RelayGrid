@@ -25,7 +25,7 @@ internal sealed class BadRequestExceptionHandler(IProblemDetailsService problemD
                 Status = badRequest.StatusCode,
                 Title = badRequest.StatusCode == StatusCodes.Status413PayloadTooLarge ? "Request body too large" : "Request could not be read",
                 Detail = badRequest.StatusCode == StatusCodes.Status413PayloadTooLarge
-                    ? $"The limit for this API is {RequestBodyLimit.ManagementApiBytes} bytes."
+                    ? $"The limit for this API is {httpContext.Items[RequestBodyLimit.ItemKey] ?? RequestBodyLimit.ManagementApiBytes} bytes."
                     : "The request body is missing or is not valid JSON for this operation.",
             },
         });

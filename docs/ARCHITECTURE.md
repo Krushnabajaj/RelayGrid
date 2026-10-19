@@ -150,9 +150,12 @@ Events are **immutable facts**. After `Accepted`, the payload and metadata never
 |---|---|
 | `NoSubscribers` | Zero deliveries were created. |
 | `InProgress` | At least one delivery is `Pending` or `Retrying`. |
-| `Delivered` | All deliveries are `Succeeded` (or `Cancelled`). |
+| `Delivered` | All deliveries are `Succeeded` or `Cancelled`, with at least one `Succeeded`. |
 | `PartiallyFailed` | Mix of `Succeeded` and `Failed`/`DeadLettered`. |
-| `Failed` | All deliveries are `Failed`/`DeadLettered`. |
+| `Failed` | At least one `Failed`/`DeadLettered`, none `Succeeded` (cancelled ones are ignored). |
+| `Cancelled` | Every delivery was cancelled. |
+
+*Implemented and unit-tested 2026-10-20 (`EventStatuses.Derive`).*
 
 Storing this as a mutable column on the event would create write contention between deliveries of the same event; deriving it avoids that.
 
@@ -166,6 +169,7 @@ stateDiagram-v2
   Retrying --> Retrying: retryable failure, attempts left
   Retrying --> Succeeded: 2xx
   Pending --> Failed: non-retryable (most 4xx, 3xx, blocked destination)
+  Pending --> DeadLettered: retryable failure with max attempts = 1
   Retrying --> Failed: non-retryable
   Retrying --> DeadLettered: attempts exhausted
   Pending --> Cancelled: user cancels

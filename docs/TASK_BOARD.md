@@ -22,7 +22,7 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 | ID | Task | Pri | Depends on | Status | Acceptance criteria | Tests |
 |---|---|---|---|---|---|---|
 | RG-010 | Solution file (`RelayGrid.slnx`), `Directory.Build.props` (net10.0, nullable, warnings as errors), `Directory.Packages.props`; then Webhook Service endpoints + subscriptions API (dev-only tenant header, removed in M2) | P0 | RG-006 | Done (2026-10-20, 120 tests) | `dotnet build` green with warnings as errors; CRUD works; validation errors are Problem Details | API integration |
-| RG-011 | Event acceptance: transaction (event + deliveries + outbox), `Idempotency-Key` | P0 | RG-010 | Todo | 202 only after commit; duplicate key → same response; different body → 409 | Testcontainers PG |
+| RG-011 | Event acceptance: transaction (event + deliveries + outbox), `Idempotency-Key` | P0 | RG-010 | Done (2026-10-20, 174 tests; plus local API explorer and demo tour) | 202 only after commit; duplicate key → same response; different body → 409 | Testcontainers PG |
 | RG-012 | Outbox relay with publisher confirms; `RelayGrid.Contracts` v1 messages | P0 | RG-011 | Todo | Messages arrive; crash-between-publish-and-mark yields duplicate, not loss | Testcontainers PG+MQ |
 | RG-013 | Job Service: consume `delivery.requested` → idempotent job insert + inbox | P0 | RG-012 | Todo | Duplicate message → 1 job | Testcontainers |
 | RG-014 | Dispatcher: `SKIP LOCKED` claim, lease token, execute, record execution | P0 | RG-013 | Todo | 2 workers × 1,000 jobs → each attempt once | Concurrency test |

@@ -2,6 +2,20 @@
 
 Actual results only. Each run records date, environment, command and outcome, including failures.
 
+## 2026-10-20 · RG-011 Event acceptance
+
+**Environment:** as for RG-010 below.
+
+| Suite | Command | Result |
+|---|---|---|
+| All tests | `dotnet test` | **174/174 pass** (128 unit, 46 integration) |
+| New unit tests | `DeliveryLifecycleTests` | All 12 allowed transitions accepted; the other 24 of the 36 state pairs rejected; replay resets attempts and bumps generation; derived event status for 9 delivery mixes; idempotency key rules; request hash ignores whitespace but not values, key order or type; payload kept verbatim |
+| New integration tests | `EventsApiTests`, `DatabaseOutageTests` | Fan-out to exact + `*` + both (once) and not to disabled or other-type endpoints; one outbox message per delivery; no-subscriber events; verbatim payload; replay with `Idempotent-Replayed`; 409 on key reuse; 8 concurrent same-key requests → 1 event, 1 outbox row; same key in two tenants → two events; 7 validation cases; 256 KB vs 16 KB limits; paging + type filter; cross-tenant 404; unreachable DB → 503 + `Retry-After: 5`, ready 503, live 200 |
+| Manual: API explorer | open `/scalar`, send `POST /v1/endpoints` | 201 Created. Browser resource hosts: only `localhost:5101`. Telemetry, AI and MCP UI absent |
+| Manual: demo tour | `bash scripts/demo/webhook-service-tour.sh` | All 7 steps behave as narrated (201, 202, replayed 202, 409, 200 with 2 pending deliveries, 400 metadata URL, 404 other tenant) |
+
+**Failures found and fixed:** a compile error from xunit v3 `TheoryDataRow` indexing; `SchemaOwnershipTests` still expected the RG-010 table list; the tour script printed headers and bodies twice (awk case-insensitive match).
+
 ## 2026-10-20 · RG-010 Webhook Service endpoints and subscriptions
 
 **Environment:** Windows 11, .NET SDK 10.0.402, Docker Desktop 29.8.2, Microsoft Testing Platform (xunit.v3 4.0.2), Testcontainers 4.16.0 with `postgres:18.6-alpine`.
