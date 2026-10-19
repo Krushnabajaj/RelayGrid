@@ -68,7 +68,8 @@ public static class OutboxModelBuilderExtensions
             o.HasKey(x => x.Id);
             o.Property(x => x.Id).ValueGeneratedNever();
             o.Property(x => x.MessageType).HasMaxLength(100);
-            o.Property(x => x.Payload).HasColumnType("jsonb");
+            // json (not jsonb): the message is published byte-for-byte as it was serialised.
+            o.Property(x => x.Payload).HasColumnType("json");
             o.Property(x => x.TraceParent).HasMaxLength(64);
             o.Property(x => x.LastError).HasMaxLength(500);
             o.HasIndex(x => x.CreatedAt).HasFilter("published_at IS NULL").HasDatabaseName("ix_outbox_unpublished");

@@ -15,6 +15,9 @@ namespace RelayGrid.IntegrationTests.Infrastructure;
 /// </summary>
 public sealed class WebhookServiceFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string SecretsKey = "integration-tests-secrets-key-0123456789";
+    public const string InternalToken = "integration-tests-internal-token-0123";
+
     public DatabaseFixture Database { get; } = new();
 
     public BrokerFixture Broker { get; } = new();
@@ -45,6 +48,8 @@ public sealed class WebhookServiceFactory : WebApplicationFactory<Program>, IAsy
         builder.UseSetting("RabbitMq:Port", Broker.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RabbitMq:Username", BrokerFixture.Username);
         builder.UseSetting("RabbitMq:Password", BrokerFixture.Password);
+        builder.UseSetting("Secrets:EncryptionKey", SecretsKey);
+        builder.UseSetting("Internal:Token", InternalToken);
     }
 
     async ValueTask IAsyncDisposable.DisposeAsync()

@@ -13,6 +13,12 @@ public sealed class WebhooksDbContext(DbContextOptions<WebhooksDbContext> option
 {
     public const string Schema = "webhooks";
 
+    /// <summary>Named filters (EF Core 10): code may bypass soft-delete with IgnoreQueryFilters([SoftDeleteFilter])
+    /// without also dropping tenant isolation. A bare IgnoreQueryFilters() drops ALL filters for the whole query.</summary>
+    public const string TenantFilter = "Tenant";
+
+    public const string SoftDeleteFilter = "SoftDelete";
+
     public DbSet<WebhookEndpoint> Endpoints => Set<WebhookEndpoint>();
 
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
@@ -20,6 +26,8 @@ public sealed class WebhooksDbContext(DbContextOptions<WebhooksDbContext> option
     public DbSet<WebhookEvent> Events => Set<WebhookEvent>();
 
     public DbSet<Delivery> Deliveries => Set<Delivery>();
+
+    public DbSet<DeliveryAttempt> DeliveryAttempts => Set<DeliveryAttempt>();
 
     /// <summary>Internal; not tenant-filtered because it is never exposed through the API.</summary>
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
@@ -47,7 +55,8 @@ public sealed class WebhooksDbContext(DbContextOptions<WebhooksDbContext> option
                 .HasConversion(v => RetryPolicies.ToName(v), v => RetryPolicies.Parse(v))
                 .HasMaxLength(32);
             e.HasIndex(x => new { x.TenantId, x.CreatedAt, x.Id });
-            e.HasQueryFilter(x => x.TenantId == CurrentTenantId && x.DeletedAt == null);
+            e.HasQueryFilter(TenantFilter, x => x.TenantId == CurrentTenantId);
+            e.HasQueryFilter(SoftDeleteFilter, x => x.DeletedAt == null);
             e.HasMany<Subscription>().WithOne().HasForeignKey(s => s.EndpointId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -59,7 +68,7 @@ public sealed class WebhooksDbContext(DbContextOptions<WebhooksDbContext> option
             s.Property(x => x.EventType).HasMaxLength(EventTypeName.MaxLength);
             s.HasIndex(x => new { x.EndpointId, x.EventType }).IsUnique();
             s.HasIndex(x => new { x.TenantId, x.EventType });
-            s.HasQueryFilter(x => x.TenantId == CurrentTenantId);
+            s.HasQueryFilter(TenantFilter, x => x.TenantId == CurrentTenantId);
         });
 
         modelBuilder.Entity<WebhookEvent>(e =>
@@ -73,7 +82,7 @@ public sealed class WebhooksDbContext(DbContextOptions<WebhooksDbContext> option
             e.Property(x => x.IdempotencyKey).HasMaxLength(Idempotency.MaxKeyLength);
             e.HasIndex(x => new { x.TenantId, x.IdempotencyKey }).IsUnique().HasFilter("idempotency_key IS NOT NULL");
             e.HasIndex(x => new { x.TenantId, x.AcceptedAt, x.Id });
-            e.HasQueryFilter(x => x.TenantId == CurrentTenantId);
+            e.HasQueryFilter(TenantFilter, x => x.TenantId == CurrentTenantId);
         });
 
         modelBuilder.Entity<Delivery>(d =>
@@ -90,7 +99,23 @@ public sealed class WebhooksDbContext(DbContextOptions<WebhooksDbContext> option
             d.HasIndex(x => x.EventId);
             d.HasIndex(x => new { x.TenantId, x.CreatedAt, x.Id });
             d.HasIndex(x => new { x.TenantId, x.State, x.CreatedAt });
-            d.HasQueryFilter(x => x.TenantId == CurrentTenantId);
+            d.HasQueryFilter(TenantFilter, x => x.TenantId == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<DeliveryAttempt>(a =>
+        {
+            a.ToTable("delivery_attempts");
+            a.HasKey(x => x.Id);
+            a.Property(x => x.Id).ValueGeneratedNever();
+            a.Property(x => x.Outcome).HasMaxLength(32);
+            a.Property(x => x.ErrorKind).HasMaxLength(64);
+            a.Property(x => x.ErrorMessage).HasMaxLength(DeliveryAttempt.MaxErrorLength);
+            a.Property(x => x.ResponseSnippet).HasMaxLength(DeliveryAttempt.MaxSnippetLength);
+            a.Property(x => x.TraceId).HasMaxLength(64);
+            a.HasOne<Delivery>().WithMany().HasForeignKey(x => x.DeliveryId).OnDelete(DeleteBehavior.Cascade);
+            a.HasIndex(x => new { x.DeliveryId, x.ReplayGeneration, x.AttemptNumber });
+            a.HasIndex(x => new { x.TenantId, x.FinishedAt });
+            a.HasQueryFilter(TenantFilter, x => x.TenantId == CurrentTenantId);
         });
 
         modelBuilder.AddOutbox();

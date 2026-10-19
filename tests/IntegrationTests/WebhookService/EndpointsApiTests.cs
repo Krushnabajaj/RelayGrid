@@ -33,7 +33,9 @@ public sealed class EndpointsApiTests(WebhookServiceFactory factory)
         Assert.True(created.Enabled);
 
         var fetched = await client.GetFromJsonAsync<EndpointResponse>($"/v1/endpoints/{created.Id}", Ct);
-        Assert.Equal(created, fetched);
+        Assert.StartsWith("whsec_", created.SigningSecret, StringComparison.Ordinal); // shown once, at creation
+        Assert.Null(fetched!.SigningSecret);
+        Assert.Equal(created with { SigningSecret = null }, fetched);
     }
 
     [Fact]
@@ -208,7 +210,7 @@ public sealed class EndpointsApiTests(WebhookServiceFactory factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var unchanged = await client.GetFromJsonAsync<EndpointResponse>($"/v1/endpoints/{created.Id}", Ct);
-        Assert.Equal(created, unchanged);
+        Assert.Equal(created with { SigningSecret = null }, unchanged);
     }
 
     [Fact]

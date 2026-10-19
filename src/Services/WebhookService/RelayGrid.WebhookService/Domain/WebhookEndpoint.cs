@@ -32,6 +32,31 @@ public sealed class WebhookEndpoint
 
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    /// <summary>The current signing secret, encrypted (see SecretProtector). Never exposed after creation or rotation.</summary>
+    public byte[]? SigningSecretEncrypted { get; private set; }
+
+    /// <summary>The secret before the last rotation; webhooks are signed with both until it expires.</summary>
+    public byte[]? PreviousSigningSecretEncrypted { get; private set; }
+
+    public DateTimeOffset? PreviousSecretExpiresAt { get; private set; }
+
+    public void SetSigningSecret(byte[] encrypted)
+    {
+        ArgumentNullException.ThrowIfNull(encrypted);
+        SigningSecretEncrypted = encrypted;
+    }
+
+    /// <summary>Starts a rotation: the new secret signs immediately and the old one keeps signing for <paramref name="overlap"/>.</summary>
+    public void RotateSigningSecret(byte[] newEncrypted, TimeSpan overlap, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(newEncrypted);
+        EnsureNotDeleted();
+        PreviousSigningSecretEncrypted = SigningSecretEncrypted;
+        PreviousSecretExpiresAt = SigningSecretEncrypted is null ? null : DbTime.Truncate(now + overlap);
+        SigningSecretEncrypted = newEncrypted;
+        UpdatedAt = DbTime.Truncate(now);
+    }
+
     public static WebhookEndpoint Create(Guid tenantId, Uri url, string? description, int timeoutMs, RetryPolicyName retryPolicy, DateTimeOffset now)
     {
         if (tenantId == Guid.Empty)

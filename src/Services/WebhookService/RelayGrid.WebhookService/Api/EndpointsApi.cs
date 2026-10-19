@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using RelayGrid.Outbound;
 using RelayGrid.WebhookService.Domain;
 using RelayGrid.WebhookService.Infrastructure;
 
@@ -20,6 +21,7 @@ internal static class EndpointsApi
         endpoints.MapGet("/{id}", GetEndpoint);
         endpoints.MapPatch("/{id}", UpdateEndpoint);
         endpoints.MapDelete("/{id}", DeleteEndpoint);
+        endpoints.MapPost("/{id}/secret:rotate", RotateSecret);
 
         endpoints.MapPost("/{id}/subscriptions", CreateSubscription);
         endpoints.MapGet("/{id}/subscriptions", ListSubscriptions);
@@ -27,8 +29,26 @@ internal static class EndpointsApi
         return v1;
     }
 
+    public static readonly TimeSpan SecretRotationOverlap = TimeSpan.FromHours(24);
+
+    private static async Task<Results<Ok<EndpointResponse>, NotFound>> RotateSecret(
+        string id, WebhooksDbContext db, SecretProtector protector, TimeProvider clock, CancellationToken ct)
+    {
+        var endpoint = await FindEndpoint(db, id, ct);
+        if (endpoint is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        // The old secret keeps signing for 24 h alongside the new one, so receivers can switch without dropping webhooks.
+        var secret = StandardWebhooks.GenerateSecret();
+        endpoint.RotateSigningSecret(protector.Protect(secret, endpoint.Id), SecretRotationOverlap, clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Ok(EndpointResponse.From(endpoint, secret));
+    }
+
     private static async Task<Results<Created<EndpointResponse>, ValidationProblem>> CreateEndpoint(
-        CreateEndpointRequest request, WebhooksDbContext db, TenantContext tenant, EndpointUrlPolicy urlPolicy, TimeProvider clock, CancellationToken ct)
+        CreateEndpointRequest request, WebhooksDbContext db, TenantContext tenant, EndpointUrlPolicy urlPolicy, SecretProtector protector, TimeProvider clock, CancellationToken ct)
     {
         var errors = new Dictionary<string, string[]>();
         if (urlPolicy.Validate(request.Url, out var uri) is { } urlError)
@@ -51,10 +71,13 @@ internal static class EndpointsApi
         }
 
         var endpoint = WebhookEndpoint.Create(tenant.TenantId, uri!, request.Description, timeoutMs, retryPolicy, clock.GetUtcNow());
+        var secret = StandardWebhooks.GenerateSecret();
+        endpoint.SetSigningSecret(protector.Protect(secret, endpoint.Id));
         db.Endpoints.Add(endpoint);
         await db.SaveChangesAsync(ct);
 
-        var response = EndpointResponse.From(endpoint);
+        // The only time the plaintext signing secret is returned (besides rotation). It is stored encrypted.
+        var response = EndpointResponse.From(endpoint, secret);
         return TypedResults.Created($"/v1/endpoints/{response.Id}", response);
     }
 
@@ -96,7 +119,7 @@ internal static class EndpointsApi
         var hasMore = rows.Count > pageSize;
         var page = hasMore ? rows[..pageSize] : rows;
         var next = hasMore ? new Cursor(page[^1].CreatedAt, page[^1].Id).Encode() : null;
-        return TypedResults.Ok(new Page<EndpointResponse>(page.ConvertAll(EndpointResponse.From), next));
+        return TypedResults.Ok(new Page<EndpointResponse>(page.ConvertAll(e => EndpointResponse.From(e)), next));
     }
 
     private static async Task<Results<Ok<EndpointResponse>, NotFound>> GetEndpoint(string id, WebhooksDbContext db, CancellationToken ct)

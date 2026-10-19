@@ -53,6 +53,28 @@ public sealed class Delivery
         };
     }
 
+    /// <summary>
+    /// Applies a reported attempt result if it is current: same replay generation, newer than anything applied so
+    /// far, not superseded, and a legal transition (a cancelled delivery stays cancelled). Returns whether state changed;
+    /// the caller records the attempt as history either way.
+    /// </summary>
+    public bool ApplyAttemptResult(
+        int replayGeneration, int attemptNumber, bool superseded, DeliveryState resultingState, int? statusCode, string? error, DateTimeOffset? nextAttemptAt, DateTimeOffset now)
+    {
+        if (superseded || replayGeneration != ReplayGeneration || attemptNumber <= LastAppliedAttempt || !DeliveryStates.CanTransition(State, resultingState))
+        {
+            return false;
+        }
+
+        TransitionTo(resultingState, now);
+        LastAppliedAttempt = attemptNumber;
+        AttemptCount = Math.Max(AttemptCount, attemptNumber);
+        LastStatusCode = statusCode;
+        LastError = error is { Length: > 1000 } ? error[..1000] : error;
+        NextAttemptAt = resultingState == DeliveryState.Retrying ? nextAttemptAt : null;
+        return true;
+    }
+
     public void TransitionTo(DeliveryState next, DateTimeOffset now)
     {
         if (!DeliveryStates.CanTransition(State, next))

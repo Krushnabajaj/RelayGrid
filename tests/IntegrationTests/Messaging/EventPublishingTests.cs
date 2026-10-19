@@ -90,6 +90,7 @@ public sealed class EventPublishingTests(WebhookServiceFactory factory)
             builder.UseSetting("DevAuth:Enabled", "true");
             builder.UseSetting("RabbitMq:Host", "127.0.0.1");
             builder.UseSetting("RabbitMq:Port", "1");
+            builder.UseSetting("Secrets:EncryptionKey", WebhookServiceFactory.SecretsKey);
         }
     }
 }

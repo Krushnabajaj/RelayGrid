@@ -1,5 +1,5 @@
 using System.Net;
-using RelayGrid.WebhookService.Domain;
+using RelayGrid.Outbound;
 
 namespace RelayGrid.UnitTests.WebhookService;
 

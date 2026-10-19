@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using RelayGrid.IntegrationTests.Infrastructure;
 using RelayGrid.WebhookService.Api;
 
 namespace RelayGrid.IntegrationTests.WebhookService;
@@ -39,6 +40,7 @@ public sealed class DatabaseOutageTests
             builder.UseSetting("DevAuth:Enabled", "true");
             builder.UseSetting("RabbitMq:Host", "127.0.0.1");
             builder.UseSetting("RabbitMq:Port", "1");
+            builder.UseSetting("Secrets:EncryptionKey", WebhookServiceFactory.SecretsKey);
         }
     }
 }

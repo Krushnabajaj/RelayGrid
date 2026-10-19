@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Contracts\RelayGrid.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Messaging\RelayGrid.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Outbound\RelayGrid.Outbound.csproj" />
   </ItemGroup>
 
   <ItemGroup>

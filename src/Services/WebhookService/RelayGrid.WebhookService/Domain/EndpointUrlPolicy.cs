@@ -1,4 +1,5 @@
 using System.Net;
+using RelayGrid.Outbound;
 
 namespace RelayGrid.WebhookService.Domain;
 

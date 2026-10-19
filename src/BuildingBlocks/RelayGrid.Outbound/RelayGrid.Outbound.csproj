@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Safety and signing for requests RelayGrid sends to customer endpoints: SSRF guard and Standard Webhooks. -->
+  <PropertyGroup>
+    <RootNamespace>RelayGrid.Outbound</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RelayGrid.UnitTests" />
+    <InternalsVisibleTo Include="RelayGrid.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

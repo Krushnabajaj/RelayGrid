@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace RelayGrid.WebhookService.Domain;
+namespace RelayGrid.Outbound;
 
 /// <summary>
 /// Private, loopback, link-local (incl. cloud metadata 169.254.169.254), shared, documentation,
 /// multicast and reserved ranges that RelayGrid must never deliver to (SECURITY.md §5).
-/// Used for early feedback at endpoint registration; the enforcing check happens at connect time
-/// in the delivery HttpClient (M3), where this type moves to RelayGrid.Security.
+/// Used for early feedback at endpoint registration (Webhook Service) and enforced at connect time by
+/// <see cref="SsrfGuard"/> in the delivery HttpClient (Job Service).
 /// </summary>
 public static class BlockedAddressRanges
 {

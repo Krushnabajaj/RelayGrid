@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RelayGrid.WebhookService.Domain;
 
 namespace RelayGrid.WebhookService.Api;
@@ -17,9 +18,11 @@ public sealed record EndpointResponse(
     int TimeoutMs,
     string RetryPolicy,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SigningSecret = null)
 {
-    public static EndpointResponse From(WebhookEndpoint e) => new(
+    /// <param name="signingSecret">Only set on create and rotate responses: the one time the plaintext secret is shown.</param>
+    public static EndpointResponse From(WebhookEndpoint e, string? signingSecret = null) => new(
         PrefixedId.Format(PrefixedId.Endpoint, e.Id),
         e.Url,
         e.Description,
@@ -27,7 +30,8 @@ public sealed record EndpointResponse(
         e.TimeoutMs,
         RetryPolicies.ToName(e.RetryPolicy),
         e.CreatedAt,
-        e.UpdatedAt);
+        e.UpdatedAt,
+        signingSecret);
 }
 
 public sealed record CreateSubscriptionRequest(string? EventType);

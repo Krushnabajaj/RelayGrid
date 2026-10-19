@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using RelayGrid.Contracts;
 using RelayGrid.Messaging;
 using RelayGrid.WebhookService.Api;
 using RelayGrid.WebhookService.Domain;
@@ -38,6 +39,11 @@ builder.Services.AddDbContext<WebhooksDbContext>((sp, options) =>
 // accept events, so its health check reports Degraded, not Unhealthy.
 builder.Services.AddRabbitMq(builder.Configuration, clientName: "webhook-service");
 builder.Services.AddOutboxRelay<WebhooksDbContext>(builder.Configuration);
+builder.Services.AddMessageConsumer<WebhooksDbContext, DeliveryAttemptCompletedV1, AttemptCompletedHandler>(
+    Topology.WebhooksAttemptCompletedQueue, consumerName: "webhook-service.attempt-completed");
+
+// Signing secrets are encrypted at rest; fail at start-up (not at first use) if the key is missing.
+builder.Services.AddSingleton(SecretProtector.FromConfiguration(builder.Configuration));
 
 builder.Services.AddHealthChecks().AddDbContextCheck<WebhooksDbContext>("postgres", tags: ["ready"]);
 
@@ -81,7 +87,10 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 app.MapGroup("/v1")
     .AddEndpointFilter(DevTenantFilter.InvokeAsync)
     .MapEndpointsApi()
-    .MapEventsApi();
+    .MapEventsApi()
+    .MapDeliveriesApi();
+
+app.MapInternalApi();
 
 await app.RunAsync();
 

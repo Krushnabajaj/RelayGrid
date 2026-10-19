@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\WebhookService\RelayGrid.WebhookService\RelayGrid.WebhookService.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\RelayGrid.Outbound\RelayGrid.Outbound.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -70,7 +70,7 @@ namespace RelayGrid.WebhookService.Infrastructure.Migrations
 
                     b.Property<string>("Payload")
                         .IsRequired()
-                        .HasColumnType("jsonb")
+                        .HasColumnType("json")
                         .HasColumnName("payload");
 
                     b.Property<int>("PublishAttempts")
@@ -175,6 +175,90 @@ namespace RelayGrid.WebhookService.Infrastructure.Migrations
                     b.ToTable("deliveries", "webhooks");
                 });
 
+            modelBuilder.Entity("RelayGrid.WebhookService.Domain.DeliveryAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_number");
+
+                    b.Property<Guid>("DeliveryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("delivery_id");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("ErrorKind")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("error_kind");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("outcome");
+
+                    b.Property<int>("ReplayGeneration")
+                        .HasColumnType("integer")
+                        .HasColumnName("replay_generation");
+
+                    b.Property<string>("ResponseSnippet")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("response_snippet");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<int?>("StatusCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("status_code");
+
+                    b.Property<bool>("Superseded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("superseded");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TraceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("trace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_delivery_attempts");
+
+                    b.HasIndex("TenantId", "FinishedAt")
+                        .HasDatabaseName("ix_delivery_attempts_tenant_id_finished_at");
+
+                    b.HasIndex("DeliveryId", "ReplayGeneration", "AttemptNumber")
+                        .HasDatabaseName("ix_delivery_attempts_delivery_id_replay_generation_attempt_num");
+
+                    b.ToTable("delivery_attempts", "webhooks");
+                });
+
             modelBuilder.Entity("RelayGrid.WebhookService.Domain.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -235,11 +319,23 @@ namespace RelayGrid.WebhookService.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("enabled");
 
+                    b.Property<DateTimeOffset?>("PreviousSecretExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("previous_secret_expires_at");
+
+                    b.Property<byte[]>("PreviousSigningSecretEncrypted")
+                        .HasColumnType("bytea")
+                        .HasColumnName("previous_signing_secret_encrypted");
+
                     b.Property<string>("RetryPolicy")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("retry_policy");
+
+                    b.Property<byte[]>("SigningSecretEncrypted")
+                        .HasColumnType("bytea")
+                        .HasColumnName("signing_secret_encrypted");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -348,6 +444,16 @@ namespace RelayGrid.WebhookService.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_deliveries_events_event_id");
+                });
+
+            modelBuilder.Entity("RelayGrid.WebhookService.Domain.DeliveryAttempt", b =>
+                {
+                    b.HasOne("RelayGrid.WebhookService.Domain.Delivery", null)
+                        .WithMany()
+                        .HasForeignKey("DeliveryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_delivery_attempts_deliveries_delivery_id");
                 });
 
             modelBuilder.Entity("RelayGrid.WebhookService.Domain.Subscription", b =>
