@@ -41,8 +41,9 @@ builder.Services.AddDbContext<WebhooksDbContext>((sp, options) =>
 // accept events, so its health check reports Degraded, not Unhealthy.
 builder.Services.AddRabbitMq(builder.Configuration, clientName: "webhook-service");
 builder.Services.AddOutboxRelay<WebhooksDbContext>(builder.Configuration);
+// Results are handled concurrently (the handler locks the delivery row; see AttemptCompletedHandler).
 builder.Services.AddMessageConsumer<WebhooksDbContext, DeliveryAttemptCompletedV1, AttemptCompletedHandler>(
-    Topology.WebhooksAttemptCompletedQueue, consumerName: "webhook-service.attempt-completed");
+    Topology.WebhooksAttemptCompletedQueue, consumerName: "webhook-service.attempt-completed", concurrency: 8);
 
 builder.Services.Configure<PendingSweepOptions>(builder.Configuration.GetSection(PendingSweepOptions.Section));
 builder.Services.AddSingleton<PendingDeliverySweeper>();

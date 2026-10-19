@@ -21,11 +21,15 @@ public static class RelayGridTelemetry
     public static readonly Counter<long> DeliveryAttempts =
         Meter.CreateCounter<long>("relaygrid.delivery.attempts", "{attempt}", "Delivery attempts by outcome and HTTP status class.");
 
+    // Bucket boundaries fit each unit. With OpenTelemetry's defaults (0, 5, 10, 25, …) every sub-5 value lands in the
+    // first bucket, so a percentile is only an interpolated guess inside it: a 30 ms claim lag showed as 4.75 s.
     public static readonly Histogram<double> DeliveryDuration =
-        Meter.CreateHistogram<double>("relaygrid.delivery.duration", "ms", "Time from sending a webhook to receiving the response (or giving up).");
+        Meter.CreateHistogram("relaygrid.delivery.duration", "ms", "Time from sending a webhook to receiving the response (or giving up).",
+            tags: null, advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000] });
 
     public static readonly Histogram<double> ClaimLag =
-        Meter.CreateHistogram<double>("relaygrid.jobs.claim_lag", "s", "How late a job was claimed relative to when it became due.");
+        Meter.CreateHistogram("relaygrid.jobs.claim_lag", "s", "How late a job was claimed relative to when it became due.",
+            tags: null, advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 300] });
 
     public static readonly Counter<long> MessagesPublished =
         Meter.CreateCounter<long>("relaygrid.messages.published", "{message}", "Outbox messages confirmed by the broker.");

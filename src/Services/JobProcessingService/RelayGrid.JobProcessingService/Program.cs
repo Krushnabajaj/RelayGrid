@@ -37,7 +37,10 @@ builder.Services.AddDbContext<JobsDbContext>((sp, options) =>
 // Messaging: consume delivery requests and cancellations; publish attempt results through the outbox.
 builder.Services.AddRabbitMq(builder.Configuration, clientName: "job-service");
 builder.Services.AddOutboxRelay<JobsDbContext>(builder.Configuration);
-builder.Services.AddMessageConsumer<JobsDbContext, DeliveryRequestedV1, DeliveryRequestedHandler>(Topology.JobsDeliveryRequestedQueue, "job-service.delivery-requested");
+// Job creation is an idempotent insert (ON CONFLICT on the dedup key), so order doesn't matter and messages can be
+// handled concurrently; one at a time capped intake at about 65 a second (docs/PERFORMANCE_RESULTS.md).
+builder.Services.AddMessageConsumer<JobsDbContext, DeliveryRequestedV1, DeliveryRequestedHandler>(
+    Topology.JobsDeliveryRequestedQueue, "job-service.delivery-requested", concurrency: 8);
 builder.Services.AddMessageConsumer<JobsDbContext, DeliveryCancelRequestedV1, DeliveryCancelRequestedHandler>(Topology.JobsDeliveryCancelRequestedQueue, "job-service.delivery-cancel-requested");
 
 // Dispatch.

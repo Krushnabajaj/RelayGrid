@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -93,28 +94,73 @@ public sealed class OutboxRelay<TContext>(
                 .ToListAsync(ct);
 #pragma warning restore EF1002
 
-            foreach (var message in batch)
+            // A producer span per message in the original request's trace; its id travels in the message's traceparent
+            // header. The spans stay open until the broker confirms, and Activity.Current is restored after each start
+            // so the batch's spans are siblings rather than a chain.
+            var outer = Activity.Current;
+            var spans = new Activity?[batch.Count];
+            var outgoing = new OutgoingMessage[batch.Count];
+            for (var i = 0; i < batch.Count; i++)
             {
-                try
+                var message = batch[i];
+                var activity = spans[i] = TraceContext.StartFrom($"publish {message.MessageType}", ActivityKind.Producer, message.TraceParent);
+                activity?.SetTag("messaging.system", "rabbitmq");
+                activity?.SetTag("messaging.destination.name", Topology.EventsExchange);
+                activity?.SetTag("messaging.message.id", message.Id.ToString());
+                Activity.Current = outer;
+                outgoing[i] = message.ToOutgoing() with { TraceParent = activity?.Id ?? message.TraceParent };
+            }
+
+            IReadOnlyList<Exception?> results;
+            try
+            {
+                results = await publisher.PublishBatchAsync(outgoing, ct);
+                ct.ThrowIfCancellationRequested();
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                results = [.. batch.Select(_ => ex)];
+            }
+            catch
+            {
+                // Shutting down: nothing is marked (the transaction rolls back), so confirmed rows are re-sent later.
+                foreach (var span in spans)
                 {
-                    // A producer span in the original request's trace; its id travels in the message's traceparent header.
-                    using var activity = TraceContext.StartFrom($"publish {message.MessageType}", ActivityKind.Producer, message.TraceParent);
-                    activity?.SetTag("messaging.system", "rabbitmq");
-                    activity?.SetTag("messaging.destination.name", Topology.EventsExchange);
-                    activity?.SetTag("messaging.message.id", message.Id.ToString());
-                    await publisher.PublishAsync(message.ToOutgoing() with { TraceParent = activity?.Id ?? message.TraceParent }, ct);
-                    message.MarkPublished(clock.GetUtcNow());
-                    RelayGridTelemetry.MessagesPublished.Add(1, new KeyValuePair<string, object?>("messaging.message.type", message.MessageType));
+                    span?.Dispose();
+                }
+
+                throw;
+            }
+
+            Exception? firstFailure = null;
+            for (var i = 0; i < batch.Count; i++)
+            {
+                using var span = spans[i];
+                if (i >= results.Count)
+                {
+                    continue; // not attempted: stays pending, no failure recorded
+                }
+
+                if (results[i] is not { } failure)
+                {
+                    batch[i].MarkPublished(clock.GetUtcNow());
+                    RelayGridTelemetry.MessagesPublished.Add(1, new KeyValuePair<string, object?>("messaging.message.type", batch[i].MessageType));
                     total++;
                 }
-                catch (Exception ex) when (!ct.IsCancellationRequested)
+                else
                 {
-                    // Keep what was published, record the failure, and let the caller back off.
-                    message.RecordFailure(ex.Message);
-                    await db.SaveChangesAsync(CancellationToken.None);
-                    await tx.CommitAsync(CancellationToken.None);
-                    throw;
+                    span?.SetStatus(ActivityStatusCode.Error, failure.Message);
+                    batch[i].RecordFailure(failure.Message);
+                    firstFailure ??= failure;
                 }
+            }
+
+            if (firstFailure is not null)
+            {
+                // Keep what was published, record the failures, and let the caller back off.
+                await db.SaveChangesAsync(CancellationToken.None);
+                await tx.CommitAsync(CancellationToken.None);
+                ExceptionDispatchInfo.Throw(firstFailure);
             }
 
             await db.SaveChangesAsync(ct);

@@ -20,7 +20,11 @@ public interface IMessageHandler<in TMessage>
     Task HandleAsync(TMessage message, CancellationToken ct);
 }
 
-public sealed record ConsumerOptions<TMessage>(string Queue, string ConsumerName);
+/// <param name="Concurrency">
+/// Messages handled at once. 1 keeps queue order; raise it only for handlers that don't depend on order and are safe
+/// to run concurrently (the inbox still makes each message count once).
+/// </param>
+public sealed record ConsumerOptions<TMessage>(string Queue, string ConsumerName, ushort Concurrency = 1);
 
 /// <summary>
 /// Consumes one queue. For each message, in a single database transaction: record it in the inbox (or skip it as a
@@ -49,8 +53,8 @@ public sealed class MessageConsumer<TContext, TMessage, THandler>(
             IChannel? channel = null;
             try
             {
-                channel = await connection.CreateChannelAsync(publisherConfirms: false, stoppingToken);
-                await channel.BasicQosAsync(0, rabbit.Value.Prefetch, global: false, stoppingToken);
+                channel = await connection.CreateChannelAsync(publisherConfirms: false, consumer.Concurrency, stoppingToken);
+                await channel.BasicQosAsync(0, Math.Max(rabbit.Value.Prefetch, consumer.Concurrency), global: false, stoppingToken);
                 var basicConsumer = new AsyncEventingBasicConsumer(channel);
                 basicConsumer.ReceivedAsync += (_, delivery) => OnReceivedAsync(channel, delivery, stoppingToken);
                 await channel.BasicConsumeAsync(consumer.Queue, autoAck: false, consumerTag: $"{consumer.ConsumerName}-{Environment.MachineName}-{Guid.NewGuid():N}", basicConsumer, stoppingToken);

@@ -33,11 +33,17 @@ public sealed class RabbitMqConnection(IOptions<RabbitMqOptions> options, ILogge
         }
     }
 
-    public async Task<IChannel> CreateChannelAsync(bool publisherConfirms, CancellationToken ct)
+    public Task<IChannel> CreateChannelAsync(bool publisherConfirms, CancellationToken ct) => CreateChannelAsync(publisherConfirms, 1, ct);
+
+    /// <param name="consumerConcurrency">How many deliveries this channel's consumer may handle at once (1 = in order).</param>
+    public async Task<IChannel> CreateChannelAsync(bool publisherConfirms, ushort consumerConcurrency, CancellationToken ct)
     {
         var connection = await GetConnectionAsync(ct);
         return await connection.CreateChannelAsync(
-            new CreateChannelOptions(publisherConfirmationsEnabled: publisherConfirms, publisherConfirmationTrackingEnabled: publisherConfirms),
+            new CreateChannelOptions(
+                publisherConfirmationsEnabled: publisherConfirms,
+                publisherConfirmationTrackingEnabled: publisherConfirms,
+                consumerDispatchConcurrency: consumerConcurrency),
             ct);
     }
 

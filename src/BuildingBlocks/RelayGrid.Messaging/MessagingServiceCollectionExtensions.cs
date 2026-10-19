@@ -55,14 +55,14 @@ public static class MessagingServiceCollectionExtensions
     public static DbContextOptionsBuilder AddOutboxInterceptor(this DbContextOptionsBuilder options, IServiceProvider services) =>
         options.AddInterceptors(services.GetRequiredService<OutboxCommitInterceptor>());
 
-    public static IServiceCollection AddMessageConsumer<TContext, TMessage, THandler>(this IServiceCollection services, string queue, string consumerName)
+    public static IServiceCollection AddMessageConsumer<TContext, TMessage, THandler>(this IServiceCollection services, string queue, string consumerName, ushort concurrency = 1)
         where TContext : DbContext
         where TMessage : class, IIntegrationMessage
         where THandler : class, IMessageHandler<TMessage>
     {
         services.AddScoped<THandler>();
         services.TryAddScoped<AfterCommit>();
-        services.AddSingleton(new ConsumerOptions<TMessage>(queue, consumerName));
+        services.AddSingleton(new ConsumerOptions<TMessage>(queue, consumerName, concurrency));
         services.AddHostedService<MessageConsumer<TContext, TMessage, THandler>>();
         return services;
     }

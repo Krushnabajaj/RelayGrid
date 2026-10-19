@@ -15,7 +15,12 @@ internal sealed class AttemptCompletedHandler(WebhooksDbContext db, TimeProvider
     public async Task HandleAsync(DeliveryAttemptCompletedV1 message, CancellationToken ct)
     {
         // Consumers run without a request tenant; the message's tenant is checked against the row instead.
-        var delivery = await db.Deliveries.IgnoreQueryFilters().FirstOrDefaultAsync(d => d.Id == message.DeliveryId, ct);
+        // FOR UPDATE: results are handled concurrently, so two for the same delivery take turns on its row, and the
+        // generation/attempt guards in ApplyAttemptResult decide the outcome whatever order they arrive in.
+        var delivery = await db.Deliveries
+            .FromSql($"SELECT * FROM webhooks.deliveries WHERE id = {message.DeliveryId} FOR UPDATE")
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(ct);
         if (delivery is null || delivery.TenantId != message.TenantId)
         {
             logger.LogWarning("Attempt result {MessageId} refers to unknown delivery {DeliveryId}; ignored", message.MessageId, message.DeliveryId);

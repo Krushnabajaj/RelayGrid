@@ -54,4 +54,12 @@ public sealed class ObservabilityTests
     [InlineData(null, "none")]
     public void Status_class_keeps_metric_cardinality_low(int? status, string expected) =>
         Assert.Equal(expected, RelayGridTelemetry.StatusClass(status));
+
+    [Fact]
+    public void Histograms_resolve_the_small_values_they_mostly_record()
+    {
+        // A 30 ms claim lag and a 3 ms local delivery must fall in their own buckets, not the first default (0–5) one.
+        Assert.Contains(RelayGridTelemetry.ClaimLag.Advice!.HistogramBucketBoundaries!, b => b is > 0.025 and <= 0.05);
+        Assert.Contains(RelayGridTelemetry.DeliveryDuration.Advice!.HistogramBucketBoundaries!, b => b is > 2 and <= 5);
+    }
 }

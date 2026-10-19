@@ -231,6 +231,28 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
         return (reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2));
     }
 
+    [Fact]
+    public async Task A_burst_of_events_is_delivered_exactly_once_each()
+    {
+        // Exercises the batched outbox publish and the concurrent delivery.requested consumer together.
+        var url = _pipeline.Stub.Route("burst", 200);
+        var (_, first) = await _pipeline.SendAsync(url);
+        var expected = new HashSet<string> { first };
+        for (var i = 1; i < 60; i++)
+        {
+            var accepted = await (await _pipeline.Client.PostAsJsonAsync("/v1/events", new { eventType = "invoice.paid", payload = new { i } }, Ct))
+                .Content.ReadFromJsonAsync<EventAcceptedResponse>(Ct);
+            expected.Add(accepted!.Deliveries.Single().Id);
+        }
+
+        await WaitUntilAsync(() => _pipeline.Stub.For("burst").Count >= 60, "not every event was delivered");
+        await Task.Delay(500, Ct); // a duplicate would arrive right behind the originals
+
+        var received = _pipeline.Stub.For("burst");
+        Assert.Equal(60, received.Count);
+        Assert.Equal(expected.Order(), received.Select(r => r.WebhookId).Order());
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition, string message)
     {
         var deadline = DateTime.UtcNow.AddSeconds(30);
