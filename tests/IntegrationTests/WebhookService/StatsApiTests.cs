@@ -39,7 +39,8 @@ public sealed class StatsApiTests(WebhookServiceFactory factory)
             stats = (await client.GetFromJsonAsync<StatsOverviewResponse>("/v1/stats/overview?window=1h", Ct))!;
             await Task.Delay(100, Ct);
         }
-        while (stats.Attempts.Total < 3 && DateTime.UtcNow < deadline);
+        // The overview reads deliveries and attempts in separate queries, so wait until both reflect all three results.
+        while ((stats.Attempts.Total < 3 || stats.DeliveriesByState["failed"] < 1 || stats.DeliveriesByState["succeeded"] < 1) && DateTime.UtcNow < deadline);
 
         Assert.Equal(2, stats.EventsAccepted);
         Assert.Equal(new AttemptTotals(3, 1, 1, 1), stats.Attempts);
