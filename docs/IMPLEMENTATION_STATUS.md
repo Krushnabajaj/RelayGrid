@@ -1,6 +1,6 @@
 # Implementation Status
 
-Last updated: **2026-10-20**. Legend: ⬜ not started · 🟨 in progress · 🟦 implemented (builds) · 🟩 tested (named tests pass) · 🚀 deployed · ⭐ demonstrated in live demo.
+Last updated: **2026-10-20** (after RG-018).
 
 A feature is never marked 🟩 because it compiles. The "Evidence" column must name the test or result.
 
@@ -22,32 +22,34 @@ A feature is never marked 🟩 because it compiles. The "Evidence" column must n
 | Infra | Docker Compose: PostgreSQL, RabbitMQ, Redis (healthy, localhost-only ports) | — | 🟩 | TEST_RESULTS.md 2026-10-19 |
 | Infra | Schema + role per service, enforced by PostgreSQL (ADR-0003) | — | 🟩 | `verify-isolation.sh` 28/28, 2026-10-19 |
 | Infra | `.env` generation, SDK pin | — | 🟩 | TEST_RESULTS.md 2026-10-19 |
-| Infra | CI build + test workflow | — | 🟦 written; steps pass locally, not yet run on GitHub | .github/workflows/ci.yml |
+| Infra | Messaging: outbox relay (SKIP LOCKED, woken on commit), idempotent inbox consumers, quorum queues + dead-letter queue | ADR-0005 | 🟩 | OutboxRelayTests, EventPublishingTests, DeliveriesApiTests (duplicates) |
+| Infra | One-command local stack (`scripts/development/start-local.sh`) | — | 🟦 verified manually 2026-10-20 | live check: delivery succeeded ~150 ms after acceptance |
+| Infra | CI build + test workflow | — | 🟦 written; steps pass locally; not run on GitHub (no remote, by owner choice) | .github/workflows/ci.yml |
 | HookRelay | Endpoints & subscriptions API (CRUD, soft delete, keyset paging) | FR-W01/02 | 🟩 | 24 integration + 96 unit tests, TEST_RESULTS.md 2026-10-20 |
 | HookRelay | Registration-time URL checks (https, no userinfo, private/reserved IPs, ports) | FR-S05 (partial) | 🟩 | EndpointUrlPolicyTests, BlockedAddressRangesTests |
 | Gatekeeper | Request size limit (16 KB management API) and validation Problem Details | FR-G08 | 🟩 | Oversized_* and Invalid_input_* tests |
 | TracePilot | Liveness/readiness endpoints (Webhook Service) | FR-O04 (partial) | 🟩 | Health_endpoints_report_healthy |
 | HookRelay | Durable event acceptance + idempotency (event + deliveries + outbox in one transaction; replay, 409, concurrent duplicates; 503 when DB is down) | FR-W03/04 | 🟩 | EventsApiTests (14), DatabaseOutageTests, DeliveryLifecycleTests, TEST_RESULTS.md 2026-10-20 |
-| HookRelay | Delivery state machine (transitions enforced; event status derived) | FR-W13 | 🟩 domain only; nothing drives transitions until RG-016 | DeliveryLifecycleTests (all 36 state pairs checked) |
+| HookRelay | Delivery state machine (transitions enforced; event status derived; driven by attempt results) | FR-W13 | 🟩 | DeliveryLifecycleTests, DeliveriesApiTests, DeliveryPipelineTests |
 | HookRelay | Event list/detail API | FR-W14 (partial) | 🟩 | EventsApiTests |
 | Dev experience | Local API explorer (/scalar, Development only, no outbound requests) and narrated demo tour | — | 🟦 verified manually 2026-10-20 | Browser network log: only localhost:5101 |
-| HookRelay | Delivery + attempt recording | FR-W05/06 | ⬜ | |
-| HookRelay | Retry with backoff + jitter | FR-W07/08 | ⬜ | |
-| HookRelay | Dead-letter / failed states | FR-W09 | ⬜ | |
-| HookRelay | Replay, cancel | FR-W10/11 | ⬜ | |
-| HookRelay | Standard Webhooks signing | FR-W12 | ⬜ | |
-| TaskForge | Job store, SKIP LOCKED claiming | FR-J01/02 | ⬜ | |
-| TaskForge | Leases, fencing, recovery | FR-J03 | ⬜ | |
-| TaskForge | Heartbeats, graceful shutdown | FR-J04/05 | ⬜ | |
-| TaskForge | Adaptive dispatch (idle = no polling) | FR-J08 | ⬜ | |
-| Gatekeeper | API keys (hashed), rotation, revocation | FR-G01/02 | ⬜ | |
+| HookRelay | Delivery + attempt recording (per-endpoint timeout, attempt history with status, duration, error, snippet) | FR-W05/06 | 🟩 | DeliveryPipelineTests, DeliveriesApiTests |
+| HookRelay | Retry with exponential backoff + full jitter, Retry-After, standard/demo-fast policies | FR-W07/08 | 🟩 | RetryAndClassificationTests, JobStoreTests, DeliveryPipelineTests |
+| HookRelay | Dead-letter after exhaustion; non-retryable → failed | FR-W09 | 🟩 | JobStoreTests, DeliveryPipelineTests |
+| HookRelay | Replay (new generation), cancel (queued and running jobs) | FR-W10/11 | 🟩 | DeliveriesApiTests, JobStoreTests, DeliveryPipelineTests |
+| HookRelay | Standard Webhooks signing; encrypted secrets; rotation with overlap | FR-W12 | 🟩 | StandardWebhooksTests (published vector), DeliveriesApiTests, DeliveryPipelineTests (receiver verifies) |
+| TaskForge | Durable job store, idempotent creation, SKIP LOCKED claiming | FR-J01/02 | 🟩 | JobStoreTests (6 workers × 300 jobs, each once) |
+| TaskForge | Leases, fencing tokens, lease recovery | FR-J03 | 🟩 | JobStoreTests (zombie worker cannot overwrite) |
+| TaskForge | Heartbeats + workers API; graceful drain on shutdown | FR-J04/05 | 🟨 heartbeats tested; drain implemented, not yet covered by an automated test | DeliveryPipelineTests (healthy worker) |
+| TaskForge | Event-driven dispatch, sleeps until next run_at or lease expiry | FR-J08 | 🟦 implemented; idle-query test exists for the outbox relay only | OutboxRelayTests |
+| Gatekeeper | API keys (hashed), rotation, revocation | FR-G01/02 | 🟨 parallel session `gateway-m2` | |
 | Gatekeeper | Tenant isolation | FR-G03 | 🟨 data layer done (query filters, 404 on foreign ids, tested); tenant still comes from a dev-only header until M2 | Another_tenant_gets_404_* |
 | Gatekeeper | Redis token bucket + headers | FR-G04/05 | ⬜ | |
 | Gatekeeper | Quotas, audit log | FR-G06/07 | ⬜ | |
 | Gatekeeper | Sandbox tenants | FR-G09 | ⬜ blocked on Q3 | |
-| APIForge | Simulator scenarios | FR-S01 | ⬜ | |
+| APIForge | Simulator scenarios | FR-S01 | 🟨 parallel session `failure-simulator` | |
 | APIForge | Signature verification at receiver | FR-S02 | ⬜ | |
-| APIForge | SSRF guard | FR-S05 | ⬜ | |
+| APIForge | SSRF guard at connect time (DNS rebinding-safe), no redirects | FR-S05 | 🟩 | SsrfGuardTests, DeliveryPipelineTests (hostname → 10.0.0.5 blocked) |
 | TracePilot | OTel traces across hops | FR-O01 | ⬜ | |
 | TracePilot | Metrics, logs, health | FR-O02–04 | ⬜ | |
 | Web | Dashboard screens | FR-O05, FR-W14 | ⬜ (design unblocked) | |

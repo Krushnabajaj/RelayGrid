@@ -6,7 +6,7 @@
 
 **RelayGrid helps developers deliver, test and observe API integrations reliably, even when downstream services fail.**
 
-> **Project status (2026-10-20): milestone M1 in progress.** The architecture and decision records are *proposed*. The visual direction is chosen (Switchboard, provisional). Local infrastructure runs and is verified. The Webhook Service registers endpoints and durably accepts events with idempotency keys. **Events are stored and queued, but nothing delivers them yet**: the worker and simulator are the next milestones. Nothing is deployed; everything runs on your machine. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
+> **Project status (2026-10-20): the core delivery pipeline works end to end.** Events are accepted durably, published through a transactional outbox to RabbitMQ, executed as leased jobs, delivered with Standard Webhooks signatures through an SSRF guard, retried with jittered backoff, dead-lettered and replayable, all covered by 248 automated tests. The Gateway (API keys, rate limits), the Failure Simulator and the web dashboard are being built in parallel and are not merged yet. Nothing is deployed: by design everything runs on your machine. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
 
 ## The problem
 
@@ -32,6 +32,18 @@ Every major choice has a reason recorded in [docs/DECISIONS.md](docs/DECISIONS.m
 Four backend services (Gateway with a Policy module, Webhook Service, Job Service, Simulator), a static React frontend, and one PostgreSQL server with a schema and role per service. Integration events travel through RabbitMQ using a transactional outbox; scheduling and recovery live in PostgreSQL. Delivery is **at-least-once**, never "exactly-once". Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Local setup
+
+One command starts everything that exists in this checkout (infrastructure, migrations, services; logs in `.local/logs`):
+
+```bash
+bash scripts/setup/init-env.sh
+```
+
+```bash
+bash scripts/development/start-local.sh
+```
+
+Stop the services with `bash scripts/development/stop-local.sh`. Step-by-step instructions follow.
 
 Only the infrastructure exists so far. PostgreSQL, RabbitMQ and Redis run in Docker Compose (verified 2026-10-19). Prerequisites: Docker Desktop, .NET SDK 10.0.4xx, bash (Git Bash on Windows).
 
@@ -61,7 +73,7 @@ The recruiter-facing demo (a failing webhook retried and recovering on a dashboa
 
 ## Tests
 
-174 automated tests pass as of 2026-10-20: 128 unit and 46 integration, run against a real PostgreSQL container. Docker must be running.
+248 automated tests pass as of 2026-10-20: 172 unit and 76 integration, run against real PostgreSQL and RabbitMQ containers, including end-to-end delivery scenarios over a real socket. Docker must be running.
 
 ```bash
 dotnet test

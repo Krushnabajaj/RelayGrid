@@ -37,6 +37,8 @@
 
 ## job-service
 
+> **Status 2026-10-20: implemented and tested** (RG-013 to RG-016, E2E RG-018). Project: `src/Services/JobProcessingService/RelayGrid.JobProcessingService` · port 5102 · schema `jobs` · explorer `/scalar` (Development). Migrate: `dotnet run --project … -- migrate`.
+
 | | |
 |---|---|
 | Purpose | TaskForge: durable job execution. |

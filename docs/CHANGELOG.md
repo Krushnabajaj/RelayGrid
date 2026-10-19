@@ -2,6 +2,27 @@
 
 Meaningful changes, newest first. Each entry: date, milestone, affected areas, what and why, tests, docs, migration/config impact.
 
+## 2026-10-20 · M1 · RG-012 to RG-018: the delivery pipeline works end to end
+
+* **Affected:** new `src/BuildingBlocks/RelayGrid.Contracts`, `RelayGrid.Messaging`, `RelayGrid.Outbound`; new `src/Services/JobProcessingService` (port 5102, schema `jobs`); Webhook Service (signing secrets, internal dispatch API, deliveries API, attempt consumer, named query filters); `scripts/development/start-local.sh` / `stop-local.sh`; `.env.example` + `init-env.sh --add-missing`; tests; docs. Commits 68612ee, e5b3a3d, e984e93.
+* **What:**
+  * **Outbox to RabbitMQ.** The outbox relay claims rows with `SKIP LOCKED`, is woken after each commit, sweeps rarely and never polls when idle, and marks a row only after the publisher confirm. Quorum queues with a delivery limit route repeat failures to a dead-letter queue. Consumers are idempotent through the inbox.
+  * **Job Service.** Durable jobs with fencing tokens, lease recovery, full-jitter backoff honouring `Retry-After`, dead-lettering, cancellation, heartbeats, and an event-driven dispatcher that drains gracefully on shutdown.
+  * **Delivery.** Requests are signed per Standard Webhooks with secrets encrypted at rest and rotatable, and sent through a connect-time SSRF guard with no redirects and capped reads. Every outcome is classified.
+  * **Webhook Service.** Attempt history, replay as a new generation, and cancel.
+* **Why:** completes the M1 vertical slice (ARCHITECTURE §7–§9) on the critical path, while parallel sessions build the Simulator, Gateway and web UI.
+* **Tests:** 248 pass, including six end-to-end pipeline scenarios over a real socket. Details in TEST_RESULTS.md.
+* **Fixes during the work:**
+  * tenant leak from a bare `IgnoreQueryFilters()`;
+  * `jsonb` outbox payloads changed to `json`;
+  * microsecond truncation of job times;
+  * heartbeat retry after a failed beat;
+  * the design-time DbContext was pointing at the owner's PostgreSQL on 5432.
+* **Config/migration impact:**
+  * New env keys `RG_SECRETS_KEY` and `RG_INTERNAL_TOKEN`; run `bash scripts/setup/init-env.sh --add-missing`.
+  * New migrations: `AddInboxAndOutboxTracing` and `AddSigningSecretsAndAttempts` (webhooks), `InitialJobs` (jobs). `start-local.sh` applies them.
+  * Endpoints created before this change get a signing secret on first delivery; rotate to see it.
+
 ## 2026-10-20 · M1 · RG-011 Durable event acceptance, plus a local API explorer
 
 * **Affected:** Webhook Service `Domain/` (WebhookEvent, Delivery, DeliveryState, EventStatus, Idempotency), `Infrastructure/` (OutboxMessage, IntegrationMessages, DbContext, migration `AddEventsDeliveriesOutbox`), `Api/` (EventsApi, EventContracts, DatabaseUnavailableExceptionHandler, DevTenantOpenApi, RequestBodyLimit), `Program.cs`, `Directory.Packages.props` (Scalar.AspNetCore 2.17.14), tests, `RelayGrid.WebhookService.http`, `scripts/demo/webhook-service-tour.sh`, docs.

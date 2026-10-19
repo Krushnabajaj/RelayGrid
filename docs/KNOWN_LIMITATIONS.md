@@ -1,12 +1,16 @@
 # Known Limitations
 
-What is incomplete, deliberately simplified, or constrained, as of **2026-10-20** (after RG-011). Each item names the milestone expected to address it, or says it is accepted.
+What is incomplete, deliberately simplified, or constrained, as of **2026-10-20** (after RG-018). Each item names the milestone expected to address it, or says it is accepted.
 
 ## Functionality
 
 | Limitation | Impact | Planned |
 |---|---|---|
-| Events are accepted and queued in the outbox, but no relay, worker or simulator exists yet | Deliveries stay `pending`; nothing is sent | M1 (RG-012 → RG-018) |
+| The Failure Simulator, Gateway and web UI are on unmerged branches | E2E runs against a stub receiver; the API is called with the dev tenant header | Merge of parallel sessions |
+| Lost `delivery.requested` messages are not yet re-emitted by a sweep (job creation is idempotent, so the sweep is safe to add) | A delivery could stay `pending` if a message were lost after publish confirm (very unlikely) | M3 |
+| Graceful-shutdown drain is implemented but has no automated test | Unverified behaviour under SIGTERM | M3 |
+| No per-endpoint concurrency limit or circuit breaker; only global worker concurrency and jitter | A slow endpoint can occupy many worker slots | Post-MVP |
+| The internal dispatch API uses a shared token, not per-service identity | A leaked token grants dispatch-spec access (incl. signing secrets) | Replace with Gateway identity tokens after merge |
 | An idempotency key stays reserved for as long as its event is retained (not just 24 h as first drafted) | Stricter than many APIs; a key can't be reused for a new event | Accepted; revisit with retention (DATA_MODEL.md) |
 | Payloads differing only in key order count as different requests for idempotency | A client that re-serialises with different key order gets 409 | Accepted, documented |
 | No max endpoints per tenant, so one event could fan out to many deliveries | Large fan-out in one transaction | Quotas in M2 |
@@ -30,6 +34,6 @@ What is incomplete, deliberately simplified, or constrained, as of **2026-10-20*
 | Limitation | Impact | Planned |
 |---|---|---|
 | One PostgreSQL server is shared by all services | Shared failure domain and connection limit | Accepted (ADR-0003) |
-| Logs are plain console output; no correlation ids or OpenTelemetry yet | Harder cross-service debugging | RG-019 (M1), M4 |
+| Logs are plain console output; no correlation ids or OpenTelemetry yet (attempt `traceId` fields are empty) | Harder cross-service debugging | RG-019, M4 |
 | CI workflow written and its steps run locally, but **not yet run on GitHub** | CI status unverified | When the repository is pushed (needs licence decision Q4) |
 | The project lives under OneDrive | Sync may interfere with `bin/obj`, `.git`, Docker mounts | Q5 |

@@ -2,6 +2,31 @@
 
 Actual results only. Each run records date, environment, command and outcome, including failures.
 
+## 2026-10-20 · RG-012 to RG-018: messaging, Job Service, end-to-end pipeline
+
+**Environment:** Windows 11, .NET SDK 10.0.402, Docker Desktop 29.8.2, Testcontainers 4.16.0 (`postgres:18.6-alpine`, `rabbitmq:4.3.6-management-alpine`), Microsoft Testing Platform.
+
+| Suite | Command | Result |
+|---|---|---|
+| Everything | `dotnet test` | **248/248 pass** (172 unit, 76 integration), 1 m 23 s |
+| Outbox relay (private database per test, injected publisher faults) | `OutboxRelayTests` | Ordered batches; failed publish keeps the row and retries; a lost confirm causes a duplicate, never a loss; two concurrent relays publish 200 rows exactly once each; idle relay issues **zero** queries until signalled |
+| Real broker | `EventPublishingTests` | `delivery.requested` arrives with message id, type, persistent mode; row marked published only after the confirm; events accepted with RabbitMQ unreachable (readiness `Degraded`, 200) |
+| Webhook Service additions | `DeliveriesApiTests` | Internal dispatch needs the token; secret rotation signs with both; attempt results move state; duplicate, late and superseded results never move state backwards; cancel publishes a cancel request; replay starts generation 1; list filters; **cross-tenant isolation** |
+| Job store (private database, manual clock) | `JobStoreTests` (12) | Idempotent creation; **6 workers × 300 jobs, each claimed exactly once**; not claimed before `run_at`; **zombie worker can't overwrite the new owner** (fencing); backoff → dead-letter after 5; final outcomes; deferred attempts don't count; cancel queued and running; next-wake calculation |
+| End to end (both services, private DB + vhost, real socket, fake DNS) | `DeliveryPipelineTests` (6) | 503 → 500 → 200 delivered with valid Standard Webhooks signatures and stable `webhook-id`; 5 × 500 → dead-lettered → replay → delivered; 410 → failed after one attempt; 4 s receiver with 1 s timeout → timeout then success; hostname resolving to 10.0.0.5 → blocked at connect time; cancel stops further attempts |
+| Unit | `StandardWebhooksTests`, `SsrfGuardTests`, `RetryAndClassificationTests`, `TenantIsolationRulesTests` | Published Standard Webhooks vector matches; rebinding and private answers refused; jitter bounds; status classification table; no bare `IgnoreQueryFilters()` in public API code |
+| Live stack | `bash scripts/development/start-local.sh` + curl | Both services healthy; event → signed delivery → `succeeded` in ~150 ms; worker heartbeat healthy |
+
+**Defects found by these tests and fixed:**
+1. **Tenant leak in `GET /v1/deliveries`.** A bare `IgnoreQueryFilters()` (used to include soft-deleted endpoints) disabled the tenant filter for the whole query. Fixed with EF Core 10 named filters, and an architecture test now forbids the pattern.
+2. The outbox stored `jsonb`, so PostgreSQL re-formatted messages. Changed to `json` so messages are published byte-for-byte.
+3. Job times weren't truncated to PostgreSQL's microsecond precision. Fixed.
+4. The worker heartbeat waited a full interval after a failed beat; it now retries after 2 s.
+
+**Observed but not a defect:** `dotnet ef migrations remove` tried to connect to `localhost:5432`, the owner's own PostgreSQL. It failed to authenticate and changed nothing. Design-time factories now point at the Compose database on 55432.
+
+**Not covered:** graceful-shutdown drain (implemented, no automated test yet); the Simulator and Gateway (parallel sessions); CI on GitHub (no remote, by the owner's choice).
+
 ## 2026-10-20 · RG-011 Event acceptance
 
 **Environment:** as for RG-010 below.

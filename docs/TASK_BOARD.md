@@ -23,13 +23,13 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 |---|---|---|---|---|---|---|
 | RG-010 | Solution file (`RelayGrid.slnx`), `Directory.Build.props` (net10.0, nullable, warnings as errors), `Directory.Packages.props`; then Webhook Service endpoints + subscriptions API (dev-only tenant header, removed in M2) | P0 | RG-006 | Done (2026-10-20, 120 tests) | `dotnet build` green with warnings as errors; CRUD works; validation errors are Problem Details | API integration |
 | RG-011 | Event acceptance: transaction (event + deliveries + outbox), `Idempotency-Key` | P0 | RG-010 | Done (2026-10-20, 174 tests; plus local API explorer and demo tour) | 202 only after commit; duplicate key → same response; different body → 409 | Testcontainers PG |
-| RG-012 | Outbox relay with publisher confirms; `RelayGrid.Contracts` v1 messages | P0 | RG-011 | Todo | Messages arrive; crash-between-publish-and-mark yields duplicate, not loss | Testcontainers PG+MQ |
-| RG-013 | Job Service: consume `delivery.requested` → idempotent job insert + inbox | P0 | RG-012 | Todo | Duplicate message → 1 job | Testcontainers |
-| RG-014 | Dispatcher: `SKIP LOCKED` claim, lease token, execute, record execution | P0 | RG-013 | Todo | 2 workers × 1,000 jobs → each attempt once | Concurrency test |
-| RG-015 | `webhook.deliver` handler: dispatch spec API, HTTP POST with timeouts, outcome classification | P0 | RG-014 | Todo | Classification table covered | Unit + integration |
-| RG-016 | Backoff with full jitter + `Retry-After`; dead-letter; `attempt-completed` → Webhook Service updates delivery | P0 | RG-015 | Todo | State machine transitions verified; out-of-order results ignored for state | Unit + integration |
-| RG-017 | Simulator basic: `always_ok`, `status`, `fail_first_n`, `slow` | P0 | RG-006 | Todo | Scenario responds as configured | API integration |
-| RG-018 | E2E: fail 3× then succeed; exhaust → dead-letter | P0 | RG-016, RG-017 | Todo | Both scenarios pass in Compose | E2E |
+| RG-012 | Outbox relay with publisher confirms; `RelayGrid.Contracts` v1 messages | P0 | RG-011 | Done (68612ee) | Messages arrive; crash-between-publish-and-mark yields duplicate, not loss | Testcontainers PG+MQ |
+| RG-013 | Job Service: consume `delivery.requested` → idempotent job insert + inbox | P0 | RG-012 | Done (e984e93) | Duplicate message → 1 job | Testcontainers |
+| RG-014 | Dispatcher: `SKIP LOCKED` claim, lease token, execute, record execution | P0 | RG-013 | Done (e984e93; 6 workers × 300 jobs test) | 2 workers × 1,000 jobs → each attempt once | Concurrency test |
+| RG-015 | `webhook.deliver` handler: dispatch spec API, HTTP POST with timeouts, outcome classification | P0 | RG-014 | Done (e5b3a3d, e984e93; signed + SSRF-guarded) | Classification table covered | Unit + integration |
+| RG-016 | Backoff with full jitter + `Retry-After`; dead-letter; `attempt-completed` → Webhook Service updates delivery | P0 | RG-015 | Done (e984e93) | State machine transitions verified; out-of-order results ignored for state | Unit + integration |
+| RG-017 | Simulator basic: `always_ok`, `status`, `fail_first_n`, `slow` | P0 | RG-006 | In progress (parallel session `failure-simulator`, branch failure-simulator) | Scenario responds as configured | API integration |
+| RG-018 | E2E: fail 3× then succeed; exhaust → dead-letter | P0 | RG-016, RG-017 | Done against a stub receiver on a real socket (DeliveryPipelineTests, 6 scenarios); re-run against the Simulator after merge | Both scenarios pass in Compose | E2E |
 | RG-019 | Structured logging + correlation id + health endpoints (all services) | P1 | RG-010 | Todo | Correlation id visible across services in logs | Integration |
 | RG-020 | Docs: API_CONTRACTS, TROUBLESHOOTING, KNOWN_LIMITATIONS, TEST_RESULTS | P1 | RG-018 | Todo | Reflect actual implementation | n/a |
 
@@ -37,7 +37,7 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 
 | ID | Task | Milestone |
 |---|---|---|
-| RG-030 | Gateway + Policy module, API keys, internal identity tokens | M2 |
+| RG-030 | Gateway + Policy module, API keys, internal identity tokens | M2: in progress (parallel session `gateway-m2`) |
 | RG-031 | Redis token bucket + headers + fallback | M2 |
 | RG-032 | Tenant isolation matrix tests | M2 |
 | RG-033 | Sandbox tenants (if ADR-0009 approved) | M2 |
@@ -47,7 +47,7 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 | RG-043 | SSRF-guarded HttpClient + matrix tests | M3 |
 | RG-044 | Replay, cancel, poison-message DLQ | M3 |
 | RG-050 | OpenTelemetry across services + local LGTM + dashboards | M4 |
-| RG-060 | React app scaffold in approved design | M5 |
+| RG-060 | React app scaffold in approved design | M5: in progress (parallel session `web-dashboard`) |
 | RG-070 | Landing page + guided demo | M6 |
 | RG-080 | Deployment per Q2 + cost doc update | M7 |
 | RG-081 | k6 performance runs | M7 |
