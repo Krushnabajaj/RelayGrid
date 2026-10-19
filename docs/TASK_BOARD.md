@@ -15,7 +15,7 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 | RG-006 | Compose: PostgreSQL 18, RabbitMQ 4.x (management), Redis; healthchecks; role/schema bootstrap script | P0 | RG-005 | Done | `docker compose up` → all healthy; `scripts/database/verify-isolation.sh` passes | verify-isolation.sh | DEPLOYMENT.md (local) |
 | RG-007 | CI workflow: build + unit tests on push/PR | P1 | RG-010 | In progress: workflow written, steps pass locally; awaiting first GitHub run | Green run on GitHub | CI | TESTING_STRATEGY |
 | RG-008 | Design system doc from chosen direction | P1 | Q1 | Done | Tokens with measured contrast, type scale, components, logo assets | contrast script | DESIGN_SYSTEM.md |
-| RG-009 | Outline wordmark text to SVG paths (no font dependency) | P2 | brand freeze | Todo | Wordmark renders identically without Archivo installed | visual check | DESIGN_SYSTEM.md |
+| RG-009 | ~~Outline wordmark text to SVG paths~~ | P2 | — | **Obsolete (2026-10-20)** | Relay Path wordmark SVGs removed; the owner's raster logo replaced them (DESIGN_SYSTEM.md §9, commit c671ec5) | n/a | DESIGN_SYSTEM.md |
 
 ## M1 Vertical slice
 
