@@ -132,6 +132,7 @@ Q2 (hosting), Q3 (sandbox tenants; needed by M2), Q4 (licence; needed before any
 * *Proposed* ADRs are not approvals.
 * No cloud accounts, paid resources or domains without asking.
 * Don't commit or delete `logo-ideas/`.
+* **Stage files by path** (`git add src/... tests/... docs/X.md`), never `git add -A`. Other sessions may be writing files in the same folder: commit e852a48 picked up half-written brand assets that way, and c671ec5 completed them.
 * The worker must not poll the database constantly (ARCHITECTURE §9.3a).
 * Never weaken `TreatWarningsAsErrors`. Fix the warning instead.
 * xunit v3 analyzers require `TestContext.Current.CancellationToken` on async calls.
