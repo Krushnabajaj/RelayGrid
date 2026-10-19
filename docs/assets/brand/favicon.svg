@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <style>
-    .a{fill:#B04A0A;stroke:#B04A0A}.d{fill:#5A6170}
-    @media (prefers-color-scheme: dark){.a{fill:#FF8F3F;stroke:#FF8F3F}.d{fill:#949AA6}}
-  </style>
-  <path class="a" d="M6 6H16V16H26V26" style="fill:none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <g class="a" stroke="none"><circle cx="6" cy="6" r="2.7"/><circle cx="16" cy="6" r="2.7"/><circle cx="16" cy="16" r="2.7"/><circle cx="26" cy="16" r="2.7"/><circle cx="26" cy="26" r="3.6"/></g>
-  <g class="d" opacity="0.55"><circle cx="26" cy="6" r="2.1"/><circle cx="6" cy="16" r="2.1"/><circle cx="6" cy="26" r="2.1"/><circle cx="16" cy="26" r="2.1"/></g>
-</svg>

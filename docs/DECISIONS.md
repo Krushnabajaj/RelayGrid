@@ -29,7 +29,8 @@ Index of architecture and product decisions. Full reasoning lives in [adr/](adr/
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-10-19 | Visual direction A "Switchboard" and logo "Relay Path", recorded in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Owner said "for now, will change later", so all UI styling must go through a single token file, keeping a later change of direction cheap | **Accepted (provisional)** |
+| 2026-10-20 | **Logo: the owner's "Layered Processing Chip" artwork, final.** It is used everywhere (favicon, navbar, hero, README, social preview) as the same image, only resized; no redrawn variants. Supersedes the Relay Path logo. Known trade-off accepted: low legibility at 16 px. Assets and usage are in [DESIGN_SYSTEM.md §9](DESIGN_SYSTEM.md#9-logo-layered-processing-chip) | **Accepted (final)** |
+| 2026-10-19 | Visual direction A "Switchboard", recorded in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Owner said "for now, will change later", so all UI styling must go through a single token file, keeping a later change of direction cheap. (Its "Relay Path" logo was superseded on 2026-10-20.) | **Accepted (provisional)** |
 | 2026-10-19 | "RelayGrid" remains a working name; no domain purchase | Accepted (from brief) |
 | 2026-10-19 | No pricing page, testimonials, customer logos or usage claims on the landing page | Accepted (from brief) |
 | 2026-10-19 | Ordered delivery, per-endpoint circuit breaker, RLS, owner accounts, payload transformations: deferred beyond MVP | Proposed |

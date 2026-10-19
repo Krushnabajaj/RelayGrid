@@ -9,7 +9,7 @@
 An instrument panel for event delivery: a control room at night. Dense but calm, keyboard-first, monospaced wherever data lives. **Orange marks the live signal path and the single primary action. Nothing else is orange.**
 
 Do: hairline structure, tabular numbers, precise timestamps, restrained motion.
-Don't: gradients as decoration, glassmorphism, neon glows, emoji, orange used for warnings, more than one primary button per view.
+Don't: gradients as decoration, glassmorphism, neon glows, emoji, orange used for warnings, more than one primary button per view. (The logo artwork is the one exception; see §9.)
 
 ## 2. Colour tokens
 
@@ -104,20 +104,34 @@ Outline icons, 1.5 px stroke, 16 px and 20 px on a 24 px grid. Library: Lucide (
 
 150–200 ms ease-out for hover and expand, 0 ms when `prefers-reduced-motion` is set. The only "signature" motion is a new attempt appearing in the timeline. No looping or ambient animation, and no fake live tickers.
 
-## 9. Logo: Relay Path
+## 9. Logo: Layered Processing Chip
 
-A 3×3 grid of nodes. One step-shaped route lights up from the first node to the destination node.
+**Owner decision (2026-10-20), final:** the logo is the owner's own artwork, "Glowing Layered Processing Chip". Grey input wires enter a stack of layered plates; an orange band routes through the stack; orange output wires leave to delivered endpoints. It reads as "events in, RelayGrid in the middle, reliable deliveries out". It **replaces** the Relay Path concept (removed; still visible in the original proposals page).
 
-| Asset | File | Use |
+**Rule: the same image is used everywhere, only resized.** No redrawn, simplified or recoloured variants. Every file below is generated from the master by resizing (Lanczos), so it is pixel-faithful to the original. The source was the owner's file `Glowing Layered Processing Chip.png` (1774×887, transparent), auto-cropped to its visible edges plus a 2 % margin. The cropped result, `relaygrid-logo.png`, is the committed master. The owner's `logo-ideas/` folder is a local scratch area and is not committed.
+
+| Use | File | Size |
 |---|---|---|
-| Icon for dark backgrounds | [assets/brand/relaygrid-icon-dark.svg](assets/brand/relaygrid-icon-dark.svg) | App rail, dark README |
-| Icon for light backgrounds | [assets/brand/relaygrid-icon-light.svg](assets/brand/relaygrid-icon-light.svg) | Light README, docs |
-| Wordmark, dark | [assets/brand/relaygrid-wordmark-dark.svg](assets/brand/relaygrid-wordmark-dark.svg) | README header (dark mode) |
-| Wordmark, light | [assets/brand/relaygrid-wordmark-light.svg](assets/brand/relaygrid-wordmark-light.svg) | README header (light mode) |
-| Favicon (adapts to OS theme) | [assets/brand/favicon.svg](assets/brand/favicon.svg) | Web app |
+| Master (archive, print, future exports) | [relaygrid-logo.png](assets/brand/relaygrid-logo.png) | 1788×903 |
+| Landing-page hero | [relaygrid-logo-1600w.webp](assets/brand/relaygrid-logo-1600w.webp) / [.png](assets/brand/relaygrid-logo-1600w.png), [1200w.webp](assets/brand/relaygrid-logo-1200w.webp) / [.png](assets/brand/relaygrid-logo-1200w.png) | 1600 and 1200 wide |
+| Hero on mobile, docs pages | [relaygrid-logo-800w.webp](assets/brand/relaygrid-logo-800w.webp), [480w.webp](assets/brand/relaygrid-logo-480w.webp) (+ PNGs) | 800 and 480 wide |
+| README header | [relaygrid-logo-800w.png](assets/brand/relaygrid-logo-800w.png) shown at 400 px | 800 wide |
+| Small inline uses | [relaygrid-logo-240w.png](assets/brand/relaygrid-logo-240w.png) | 240 wide |
+| Navbar / sidebar / headers | `relaygrid-logo-h24/h32/h40/h48/h64/h80/h96.png` | Fixed heights; use the 2× file for high-DPI (e.g. a 32 px-tall navbar logo uses `h64`) |
+| Browser favicon | [favicon.ico](assets/brand/favicon.ico) (16, 32, 48 inside), `icon-16.png`, `icon-32.png` | Square, logo centred on transparent |
+| App / PWA icons | `icon-48/64/128/192/512.png` | Square, transparent |
+| iOS home screen | [apple-touch-icon.png](assets/brand/apple-touch-icon.png) | 180×180 on `#0C0D10` (iOS fills transparency with black) |
+| GitHub social preview / Open Graph | [social-preview.png](assets/brand/social-preview.png) | 1280×640 on `#0C0D10` |
 
-Clear space: half the icon's height on every side. Minimum size: 16 px for the icon and 96 px wide for the wordmark.
-**Known gap:** the wordmark SVGs use live text (Archivo, with fallbacks), so they render in a fallback font where Archivo isn't installed, GitHub included. Before the brand is frozen, outline the text to paths. That needs font tooling, which isn't set up yet, and is tracked as RG-009.
+Web usage: serve WebP with PNG fallback (`<picture>`); always set `width`/`height` to avoid layout shift; `alt="RelayGrid"`.
+
+**Exception to the no-glow rule (§1):** the glow, gloss and 3D lighting belong to the logo artwork and are kept wherever the logo appears. The rest of the UI still follows Switchboard's flat, no-glow rules.
+
+**Known limitations, accepted by the owner:**
+* The logo is 2:1, so in square icons it fills only half the height. At 16 px (browser tab) it is about 16×8 pixels and reads as an orange-and-grey shape rather than a recognisable picture. Visible from about 48 px upward.
+* It is a raster image, not a vector, so it cannot be scaled above 1788 px wide without quality loss. Ask the original generator for a larger export if needed.
+* The artwork is AI-generated. The owner should confirm the generating tool's terms allow public use.
+* There is no wordmark. "RelayGrid" is set in the UI font (Archivo) next to the logo where a name is needed.
 
 ## 10. Accessibility commitments
 

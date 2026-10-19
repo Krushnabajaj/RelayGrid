@@ -1,7 +1,6 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/relaygrid-wordmark-dark.svg">
-  <img alt="RelayGrid" src="docs/assets/brand/relaygrid-wordmark-light.svg" width="184" height="40">
-</picture>
+<p align="center">
+  <img alt="RelayGrid logo" src="docs/assets/brand/relaygrid-logo-800w.png" width="400" height="202">
+</p>
 
 # RelayGrid
 

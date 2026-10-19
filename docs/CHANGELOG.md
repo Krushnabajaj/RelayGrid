@@ -2,6 +2,23 @@
 
 Meaningful changes, newest first. Each entry: date, milestone, affected areas, what and why, tests, docs, migration/config impact.
 
+## 2026-10-20 · Brand · Owner's logo adopted everywhere
+
+* **Affected:** `docs/assets/brand/` (27 generated files, five Relay Path SVGs removed), `docs/DESIGN_SYSTEM.md` §1 and §9, `docs/DECISIONS.md`, `README.md` header.
+* **What:** The owner chose their own "Layered Processing Chip" artwork as the final logo, to be used everywhere as the same image. Generated from it by resizing only (Pillow 11.1, Lanczos, auto-crop + 2 % margin):
+  * the cropped master;
+  * hero and docs widths (1600/1200/800/480/240) in PNG, plus WebP at 480 and above;
+  * navbar heights 24–96 px;
+  * square icons 16–512 px;
+  * a multi-size `favicon.ico`;
+  * an `apple-touch-icon` and a 1280×640 social preview on `#0C0D10`.
+
+  Removed the Relay Path SVGs; nothing in `src/` referenced them.
+* **Why:** owner decision (DECISIONS.md, 2026-10-20).
+* **Verification:** inspected a contact sheet at real pixel sizes on dark and light backgrounds. The logo is clearly legible from about 48 px. At 16 px (favicon) the 2:1 image is about 16×8 px and is not recognisable. The owner accepted this.
+* **Note:** commit `e852a48` (RG-010) accidentally included three of these files while they were still being generated, `relaygrid-logo-1600w.webp` among them at 0 bytes. This change commits the complete file.
+* **Config impact:** none. The web app (M5) should take icons from `docs/assets/brand/` per DESIGN_SYSTEM.md §9.
+
 ## 2026-10-20 · M1 · RG-010 Webhook Service: endpoints and subscriptions
 
 * **Affected:** `RelayGrid.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `dotnet-tools.json` (dotnet-ef 10.0.13), `global.json` (test runner), `.editorconfig`, `src/Services/WebhookService/**`, `tests/UnitTests/**`, `tests/IntegrationTests/**`, `.github/workflows/ci.yml`, docs.
