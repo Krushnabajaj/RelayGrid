@@ -131,7 +131,7 @@ Nothing is deployed and there is no git remote: **the owner requires that nothin
 | tests/IntegrationTests/EndToEnd/DeliveryPipelineTests.cs | The vertical slice end to end |
 
 ## 18. Next recommended task
-1. **Owner decision:** merge the three branches. The verified trial merge is `refs/heads/integration-check` (worktree `.claude/worktrees/integration-check`). It was verified at **cc97622**: 572 .NET + 71 web tests. **Main has moved since** (the performance work), so merge main into `integration-check` again and re-run every test before fast-forwarding main. Expect conflicts in `MessagePublisher.cs`/`MessageConsumer.cs` only if a branch touched them.
+1. **Owner decision:** merge the three branches. The verified trial merge is `refs/heads/integration-check` (worktree `.claude/worktrees/integration-check`). Main (02b3a56) was merged into it cleanly at **f753ada**, and **582 .NET + 71 web tests pass** there (2026-10-20). If main moves again, repeat the merge and tests before fast-forwarding main.
 2. After merging: point an E2E class at the real Simulator; adopt the Gateway identity token in both services and drop `DevTenantFilter`; add the Simulator and Gateway to the `app` Compose profile; wire the UI's Deliveries/Jobs pages to the real APIs.
 3. More k6 scenarios (PERFORMANCE_RESULTS.md, "Not measured yet").
 
