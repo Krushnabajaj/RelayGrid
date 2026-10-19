@@ -1,0 +1,52 @@
+# Task Board
+
+Priorities: **P0** blocks the next milestone · **P1** needed for the milestone · **P2** nice to have.
+Statuses: Todo · In progress · Blocked · Done (verified).
+
+## M0 Foundations
+
+| ID | Task | Pri | Depends on | Status | Acceptance criteria | Tests | Docs |
+|---|---|---|---|---|---|---|---|
+| RG-001 | Inspect repository; write architecture, ADRs, tracking docs | P0 | — | Done | Docs exist; all claims marked proposed | n/a | all of `docs/` |
+| RG-002 | Three visual directions as HTML preview | P0 | — | Done | A, B, C with palettes, logo, hero, dashboard, delivery history, light/dark, mobile | n/a | design/design-directions.html |
+| RG-003 | Owner decisions Q1–Q5 | P0 | RG-001, RG-002 | **Blocked (owner)** | Answers recorded in DECISIONS.md; ADRs moved to Accepted or revised | n/a | DECISIONS.md |
+| RG-004 | Upgrade Node.js to 24 LTS; start Docker Desktop; install k6 and GitHub CLI | P0 | — | Todo (owner machine) | `node -v` ≥ 24, `docker info` OK | n/a | SESSION_HANDOFF |
+| RG-005 | Solution skeleton: `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `RelayGrid.sln`, `.env.example` | P0 | RG-003 | Todo | `dotnet build` succeeds with warnings-as-errors | build | README |
+| RG-006 | Compose: PostgreSQL 18, RabbitMQ 4.x (management), Redis; healthchecks; role/schema bootstrap script | P0 | RG-005 | Todo | `docker compose up` → all healthy; `rg_jobs` cannot read `webhooks` | ADR-0003 test | DEPLOYMENT.md (local) |
+| RG-007 | CI workflow: build + unit tests on push/PR | P1 | RG-005 | Todo | Green run on GitHub | CI | TESTING_STRATEGY |
+| RG-008 | Design system doc from chosen direction | P1 | RG-003 | Blocked (Q1) | Tokens, type scale, components listed | n/a | DESIGN_SYSTEM.md |
+
+## M1 Vertical slice
+
+| ID | Task | Pri | Depends on | Status | Acceptance criteria | Tests |
+|---|---|---|---|---|---|---|
+| RG-010 | Webhook Service: endpoints + subscriptions API (dev-only tenant header, removed in M2) | P0 | RG-006 | Todo | CRUD works; validation errors are Problem Details | API integration |
+| RG-011 | Event acceptance: transaction (event + deliveries + outbox), `Idempotency-Key` | P0 | RG-010 | Todo | 202 only after commit; duplicate key → same response; different body → 409 | Testcontainers PG |
+| RG-012 | Outbox relay with publisher confirms; `RelayGrid.Contracts` v1 messages | P0 | RG-011 | Todo | Messages arrive; crash-between-publish-and-mark yields duplicate, not loss | Testcontainers PG+MQ |
+| RG-013 | Job Service: consume `delivery.requested` → idempotent job insert + inbox | P0 | RG-012 | Todo | Duplicate message → 1 job | Testcontainers |
+| RG-014 | Dispatcher: `SKIP LOCKED` claim, lease token, execute, record execution | P0 | RG-013 | Todo | 2 workers × 1,000 jobs → each attempt once | Concurrency test |
+| RG-015 | `webhook.deliver` handler: dispatch spec API, HTTP POST with timeouts, outcome classification | P0 | RG-014 | Todo | Classification table covered | Unit + integration |
+| RG-016 | Backoff with full jitter + `Retry-After`; dead-letter; `attempt-completed` → Webhook Service updates delivery | P0 | RG-015 | Todo | State machine transitions verified; out-of-order results ignored for state | Unit + integration |
+| RG-017 | Simulator basic: `always_ok`, `status`, `fail_first_n`, `slow` | P0 | RG-006 | Todo | Scenario responds as configured | API integration |
+| RG-018 | E2E: fail 3× then succeed; exhaust → dead-letter | P0 | RG-016, RG-017 | Todo | Both scenarios pass in Compose | E2E |
+| RG-019 | Structured logging + correlation id + health endpoints (all services) | P1 | RG-010 | Todo | Correlation id visible across services in logs | Integration |
+| RG-020 | Docs: API_CONTRACTS, TROUBLESHOOTING, KNOWN_LIMITATIONS, TEST_RESULTS | P1 | RG-018 | Todo | Reflect actual implementation | n/a |
+
+## Later milestones (to be broken down when M1 is done)
+
+| ID | Task | Milestone |
+|---|---|---|
+| RG-030 | Gateway + Policy module, API keys, internal identity tokens | M2 |
+| RG-031 | Redis token bucket + headers + fallback | M2 |
+| RG-032 | Tenant isolation matrix tests | M2 |
+| RG-033 | Sandbox tenants (if ADR-0009 approved) | M2 |
+| RG-040 | Leases/fencing recovery, heartbeats, graceful shutdown | M3 |
+| RG-041 | Adaptive dispatch + idle query test | M3 |
+| RG-042 | Standard Webhooks signing + simulator verification | M3 |
+| RG-043 | SSRF-guarded HttpClient + matrix tests | M3 |
+| RG-044 | Replay, cancel, poison-message DLQ | M3 |
+| RG-050 | OpenTelemetry across services + local LGTM + dashboards | M4 |
+| RG-060 | React app scaffold in approved design | M5 |
+| RG-070 | Landing page + guided demo | M6 |
+| RG-080 | Deployment per Q2 + cost doc update | M7 |
+| RG-081 | k6 performance runs | M7 |
