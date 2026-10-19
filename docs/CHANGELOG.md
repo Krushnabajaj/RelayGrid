@@ -2,6 +2,26 @@
 
 Meaningful changes, newest first. Each entry: date, milestone, affected areas, what and why, tests, docs, migration/config impact.
 
+## 2026-10-20 · M3/M4/M7 · Performance baseline, four throughput fixes, local Grafana, containers
+
+* **Affected:** `RelayGrid.Messaging` (publisher, outbox relay, consumer, connection), `RelayGrid.Observability` (histogram buckets), both services (`DatabaseConnection`, `Program.cs`), `AttemptCompletedHandler`, `docker-compose.yml` (profile `observability`), `infrastructure/monitoring/`, `infrastructure/docker/service.Dockerfile`, `infrastructure/compose/app.yml`, `.dockerignore`, `scripts/development/start-local.sh --observability`, `tests/PerformanceTests/`, tests, docs.
+* **What:**
+  * **k6 baseline** (`tests/PerformanceTests/ingest.js`, `stage-lag.sql`), recorded in PERFORMANCE_RESULTS.md. The first run accepted 100 events/s comfortably, but delivery finished 56 s after the load stopped.
+  * **Batched publisher confirms.** The outbox relay sends a batch, then awaits all its confirms; before, it waited out one confirm per message, about 59 messages/s. Relay lag fell from 28 s to 63 ms (p50).
+  * **Concurrent consumers.** Concurrency is now set per consumer: 8 for job creation and 8 for attempt results. The result handler locks the delivery row (`FOR UPDATE`), so concurrent results for one delivery can't race.
+  * **Bounded connection pools.** Each service defaults to a pool of 30 unless the connection string sets one. Before, a tuned run exhausted PostgreSQL's 100 connections.
+  * **Histogram buckets per unit.** OpenTelemetry's defaults showed a 30 ms claim lag as 4.75 s.
+  * **Local Grafana.** `grafana/otel-lgtm:0.37.0` under the Compose profile `observability`, with a provisioned *RelayGrid — Delivery overview* dashboard. Grafana analytics, update checks, news, external snapshots and plugin pre-install are all off; the image otherwise downloads `grafana-llm-app` at start. `start-local.sh --observability` wires the services to it with a 10 s metric interval.
+  * **Container images.** One non-root Dockerfile for every .NET service, pinned SDK and runtime, with a NuGet cache mount. The `app` Compose profile runs migrations, then both services.
+  * **Also on main since the last entry:** a lost-message sweep re-requests deliveries stuck in `pending` (b53ddde); drain-on-shutdown tests (b53ddde); stats APIs for the dashboard (06a4155); OpenTelemetry traces, metrics, logs and correlation ids, RG-019 (dea104b); the event types API (13c70d6); the per-endpoint concurrency limit (477d3b5).
+* **Why:** brief §12 (performance evidence) and M4/M7. Measuring found real limits that functional tests could not.
+* **Tests:** new `RabbitMqPublisherTests` (order kept; one unroutable message fails alone), `A_burst_of_events_is_delivered_exactly_once_each`, `AttemptResultsTests` (out-of-order concurrent results), `DatabaseConnectionTests`, and a histogram-bucket test. The full suite passes; see TEST_RESULTS.md.
+* **Config/migration impact:**
+  * No migrations.
+  * New optional settings: `Worker:MaxConcurrentPerEndpoint` and `OTEL_METRIC_EXPORT_INTERVAL`.
+  * Connection strings without `Maximum Pool Size` now get 30.
+  * `IMessagePublisher` gained `PublishBatchAsync`, with a default implementation, so other implementers compile unchanged.
+
 ## 2026-10-20 · M1 · RG-012 to RG-018: the delivery pipeline works end to end
 
 * **Affected:** new `src/BuildingBlocks/RelayGrid.Contracts`, `RelayGrid.Messaging`, `RelayGrid.Outbound`; new `src/Services/JobProcessingService` (port 5102, schema `jobs`); Webhook Service (signing secrets, internal dispatch API, deliveries API, attempt consumer, named query filters); `scripts/development/start-local.sh` / `stop-local.sh`; `.env.example` + `init-env.sh --add-missing`; tests; docs. Commits 68612ee, e5b3a3d, e984e93.

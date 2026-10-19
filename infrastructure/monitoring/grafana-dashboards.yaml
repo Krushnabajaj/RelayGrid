@@ -1,0 +1,8 @@
+# Grafana provisioning: loads RelayGrid's dashboards from infrastructure/monitoring/dashboards.
+apiVersion: 1
+providers:
+  - name: RelayGrid
+    folder: RelayGrid
+    type: file
+    options:
+      path: /otel-lgtm/relaygrid-dashboards

@@ -1,0 +1,64 @@
+# The services as containers (M7 "local deployment"). Use instead of scripts/development/start-local.sh:
+#   docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app up -d --build
+# Runs in the Development environment (dev tenant header and API explorer enabled): a local demo, not production.
+# With telemetry: add --profile observability and OTEL_EXPORTER_OTLP_ENDPOINT=http://observability:4317 (in the shell or .env).
+x-service-env: &service-env
+  ASPNETCORE_ENVIRONMENT: Development
+  RabbitMq__Host: rabbitmq
+  RabbitMq__Username: ${RABBITMQ_USER}
+  RabbitMq__Password: ${RABBITMQ_PASSWORD}
+  RG_INTERNAL_TOKEN: ${RG_INTERNAL_TOKEN:?run scripts/setup/init-env.sh --add-missing}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  OTEL_METRIC_EXPORT_INTERVAL: "10000"
+
+x-service-build: &service-build
+  context: .
+  dockerfile: infrastructure/docker/service.Dockerfile
+
+services:
+  webhook-migrate:
+    profiles: [app]
+    build: { <<: *service-build, args: { PROJECT: src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.csproj, ASSEMBLY: RelayGrid.WebhookService.dll } }
+    image: relaygrid/webhook-service:local
+    command: ["migrate"]
+    environment: &webhook-env
+      <<: *service-env
+      ConnectionStrings__Webhooks: Host=postgres;Port=5432;Database=${POSTGRES_DB:-relaygrid};Username=rg_webhooks
+      RG_WEBHOOKS_DB_PASSWORD: ${RG_WEBHOOKS_DB_PASSWORD}
+      RG_SECRETS_KEY: ${RG_SECRETS_KEY:?run scripts/setup/init-env.sh --add-missing}
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  webhook-service:
+    profiles: [app]
+    image: relaygrid/webhook-service:local
+    environment: *webhook-env
+    ports: ["127.0.0.1:5101:8080"]
+    depends_on:
+      webhook-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    restart: unless-stopped
+
+  job-migrate:
+    profiles: [app]
+    build: { <<: *service-build, args: { PROJECT: src/Services/JobProcessingService/RelayGrid.JobProcessingService/RelayGrid.JobProcessingService.csproj, ASSEMBLY: RelayGrid.JobProcessingService.dll } }
+    image: relaygrid/job-service:local
+    command: ["migrate"]
+    environment: &job-env
+      <<: *service-env
+      ConnectionStrings__Jobs: Host=postgres;Port=5432;Database=${POSTGRES_DB:-relaygrid};Username=rg_jobs
+      RG_JOBS_DB_PASSWORD: ${RG_JOBS_DB_PASSWORD}
+      WebhookService__BaseUrl: http://webhook-service:8080
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  job-service:
+    profiles: [app]
+    image: relaygrid/job-service:local
+    environment: *job-env
+    ports: ["127.0.0.1:5102:8080"]
+    depends_on:
+      job-migrate: { condition: service_completed_successfully }
+      webhook-service: { condition: service_started }
+    stop_grace_period: 40s # lets the dispatcher drain in-flight attempts
+    restart: unless-stopped

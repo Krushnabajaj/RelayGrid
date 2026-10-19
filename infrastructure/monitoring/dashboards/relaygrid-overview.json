@@ -1,0 +1,58 @@
+{
+  "title": "RelayGrid — Delivery overview",
+  "uid": "relaygrid-overview",
+  "description": "Built only from metrics RelayGrid emits (RelayGrid.Observability). Empty panels mean no traffic yet, not zero.",
+  "tags": ["relaygrid"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "type": "timeseries", "title": "Delivery attempts by outcome (per second)", "id": 1,
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "expr": "sum by (outcome) (rate(relaygrid_delivery_attempts_total[2m]))", "legendFormat": "{{outcome}}" } ]
+    },
+    {
+      "type": "timeseries", "title": "Delivery latency p50 / p95 / p99 (ms)", "id": 2,
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.5, sum by (le) (rate(relaygrid_delivery_duration_milliseconds_bucket[5m])))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(relaygrid_delivery_duration_milliseconds_bucket[5m])))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum by (le) (rate(relaygrid_delivery_duration_milliseconds_bucket[5m])))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "type": "timeseries", "title": "Attempts by receiver status class", "id": 3,
+      "gridPos": { "x": 0, "y": 8, "w": 8, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "expr": "sum by (status_class) (rate(relaygrid_delivery_attempts_total[2m]))", "legendFormat": "{{status_class}}" } ]
+    },
+    {
+      "type": "timeseries", "title": "Job claim lag p95 (s): how late jobs start after becoming due", "id": 4,
+      "gridPos": { "x": 8, "y": 8, "w": 8, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "expr": "histogram_quantile(0.95, sum by (le) (rate(relaygrid_jobs_claim_lag_seconds_bucket[5m])))", "legendFormat": "p95 lag" } ]
+    },
+    {
+      "type": "timeseries", "title": "Messages consumed by result", "id": 5,
+      "gridPos": { "x": 16, "y": 8, "w": 8, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "expr": "sum by (result, messaging_destination_name) (rate(relaygrid_messages_consumed_total[2m]))", "legendFormat": "{{messaging_destination_name}} {{result}}" } ]
+    },
+    {
+      "type": "stat", "title": "Events accepted (selected range)", "id": 6,
+      "gridPos": { "x": 0, "y": 16, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "expr": "sum(increase(relaygrid_events_accepted_total[$__range]))" } ]
+    },
+    {
+      "type": "stat", "title": "Messages published (selected range)", "id": 7,
+      "gridPos": { "x": 6, "y": 16, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [ { "expr": "sum(increase(relaygrid_messages_published_total[$__range]))" } ]
+    }
+  ]
+}

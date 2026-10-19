@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.git/
+.local/
+.env
+.env.*
+!.env.example
+logo-ideas/
+tests/
+docs/
+.claude/
+.vs/
+.vscode/
+.idea/

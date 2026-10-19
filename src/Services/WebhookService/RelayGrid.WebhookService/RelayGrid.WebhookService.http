@@ -5,6 +5,8 @@
 
 @base = http://localhost:5101
 @tenant = 0199f6a0-0000-7000-8000-000000000001
+# The Job Service delivers to this URL. Its own health endpoint answers POSTs with 200, so nothing leaves this machine.
+@receiver = http://localhost:5102/health/live
 
 ### 1. Register an endpoint (a URL that will receive webhooks)
 # @name createEndpoint
@@ -13,7 +15,7 @@ Content-Type: application/json
 X-RelayGrid-Dev-Tenant: {{tenant}}
 
 {
-  "url": "https://api.example.com/hooks/billing",
+  "url": "{{receiver}}?team=billing",
   "description": "Billing service",
   "retryPolicy": "demo-fast"
 }

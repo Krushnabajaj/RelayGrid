@@ -2,6 +2,33 @@
 
 Actual results only. Each run records date, environment, command and outcome, including failures.
 
+## 2026-10-20 · Performance baseline, throughput fixes, Grafana, containers
+
+**Environment:** as below, plus `grafana/k6:1.3.0`, `grafana/otel-lgtm:0.37.0`, and images built from `infrastructure/docker/service.Dockerfile`.
+
+| Suite | Command | Result |
+|---|---|---|
+| Everything | `dotnet test` | **279/279 pass** (190 unit, 89 integration), about 1 m 5 s |
+| New: real-broker batch publishing | `RabbitMqPublisherTests` (2) | 120 messages in batches of 50, all confirmed and received in order; one unroutable message in a batch fails alone, the others are confirmed, and the next publish works |
+| New: burst end to end | `A_burst_of_events_is_delivered_exactly_once_each` | 60 events delivered, each `webhook-id` exactly once |
+| New: concurrent out-of-order results | `AttemptResultsTests` | 10 deliveries × 3 results published newest-first: all end `succeeded` with 3 attempts |
+| New: unit | `DatabaseConnectionTests` (5), `Histograms_resolve_the_small_values…` | Pool bounded to 30 unless set; explicit sizes kept; password from env; bucket boundaries fit the units |
+| Flakiness check | the four suites above, 3 repeats | 16/16 each time |
+| Load | k6, 8 runs | PERFORMANCE_RESULTS.md: 100 events/s accepted with no errors in every run but one, which had 3 failures (`53300`, fixed); the defaults keep pace at 50/s |
+| Containers | `docker compose … --profile app --profile observability up --build --wait` | Migrations exit 0, both services `Healthy`, run as `app` (uid 1654); event delivered (200, 13 ms); one 26-span trace in Tempo |
+| Local Grafana | manual | Dashboard provisioned and showing live rates; no app plugins installed; analytics, update and news settings confirmed in the Grafana process |
+
+**Defects found by load testing and fixed** (details in PERFORMANCE_RESULTS.md):
+1. The outbox relay awaited one broker confirm per message, capping it at about 59 messages/s.
+2. Consumers handled one message at a time, capping intake at about 65 messages/s.
+3. Connection pools could exhaust PostgreSQL's `max_connections`: 3 requests failed with `53300`.
+4. Default histogram buckets made the dashboard's latency percentiles meaningless below 5 units.
+5. The k6 script gave each virtual user its own tenant.
+
+**Own mistake, recorded:** a failed scripted edit left the old demo tour in place, and it was run once against the containers. Its endpoints pointed at `billing.example.com` and `audit.example.com`. The Job Service then made 6 delivery attempts; each failed at DNS lookup ("Name or service not known"). So DNS queries for those two reserved names left the machine, but no connection was made and no payload was sent. One delivery dead-lettered and the other was cancelled at once. The tour, the `.http` file and DEPLOYMENT.md now use a local receiver, and the tour refuses non-localhost receivers.
+
+**Not covered:** the parallel branches (not merged); Release-build performance; many endpoints or slow receivers under load.
+
 ## 2026-10-20 · RG-012 to RG-018: messaging, Job Service, end-to-end pipeline
 
 **Environment:** Windows 11, .NET SDK 10.0.402, Docker Desktop 29.8.2, Testcontainers 4.16.0 (`postgres:18.6-alpine`, `rabbitmq:4.3.6-management-alpine`), Microsoft Testing Platform.

@@ -67,7 +67,7 @@ Stop, keeping data:
 docker compose down
 ```
 
-Delete **all local RelayGrid data** (volumes `relaygrid_pgdata`, `relaygrid_rabbitdata`, `relaygrid_redisdata`):
+Delete **all local RelayGrid data** (volumes `relaygrid_pgdata`, `relaygrid_rabbitdata`, `relaygrid_redisdata`, and `relaygrid_lgtmdata` if the observability profile ran):
 
 ```bash
 docker compose down -v
@@ -96,7 +96,7 @@ dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService
 Try it. The tenant header is a development-only shortcut until the Gateway exists:
 
 ```bash
-curl -s -X POST http://localhost:5101/v1/endpoints -H "X-RelayGrid-Dev-Tenant: 0199f6a0-0000-7000-8000-000000000001" -H "Content-Type: application/json" -d '{"url":"https://api.example.com/hooks"}'
+curl -s -X POST http://localhost:5101/v1/endpoints -H "X-RelayGrid-Dev-Tenant: 0199f6a0-0000-7000-8000-000000000001" -H "Content-Type: application/json" -d '{"url":"http://localhost:5102/health/live"}'
 ```
 
 ### Explore it (Development only, verified 2026-10-20)
@@ -110,6 +110,71 @@ bash scripts/demo/webhook-service-tour.sh
 
   It refuses to run against anything but localhost.
 * **IDE request file:** `src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.http`.
+
+### Run the whole local stack (verified 2026-10-20)
+
+One command starts the infrastructure, applies each service's migrations, and starts every service in this checkout on the host. Logs go to `.local/logs/`.
+
+```bash
+bash scripts/development/start-local.sh
+```
+
+Add `--observability` to also start Grafana and send the services' traces, metrics and logs to it:
+
+```bash
+bash scripts/development/start-local.sh --observability
+```
+
+Stop the services (the infrastructure keeps running):
+
+```bash
+bash scripts/development/stop-local.sh
+```
+
+### Observability (verified 2026-10-20)
+
+The Compose profile `observability` runs `grafana/otel-lgtm:0.37.0`, a single container with an OpenTelemetry collector, Prometheus, Tempo, Loki and Grafana.
+
+| | Address |
+|---|---|
+| Grafana (anonymous admin, this machine only) | http://127.0.0.1:3000; dashboard *RelayGrid → RelayGrid — Delivery overview* |
+| OTLP gRPC / HTTP | `127.0.0.1:4317` / `127.0.0.1:4318` |
+
+* **Exports:** services export only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. `start-local.sh --observability` sets it to `http://localhost:4317`, with metrics every 10 s.
+* **Privacy:** Grafana's usage reporting, update checks, news feed, feedback links, external snapshots and plugin pre-install are switched off in `docker-compose.yml`. The image's start script otherwise downloads `grafana-llm-app` from the internet. Checked: no app plugins installed, settings present in the Grafana process.
+* **Dashboard:** provisioned from `infrastructure/monitoring/dashboards/`. Edit the JSON there; changes in the UI are not saved to the repository.
+* **Explore:** traces in *Explore → Tempo* (search by service name `webhook-service` or `job-service`) and logs in *Explore → Loki*.
+* **Data:** kept in the `relaygrid_lgtmdata` volume.
+
+### Run the services as containers (verified 2026-10-20)
+
+`infrastructure/docker/service.Dockerfile` builds any .NET service: SDK 10.0.402, runtime `aspnet:10.0.13`, Release, running as the image's non-root `app` user. The Compose profile `app` (`infrastructure/compose/app.yml`) runs each service's migrations as a one-off container, then the services on the same ports as the host workflow, so stop `start-local.sh` services first.
+
+```bash
+bash scripts/development/stop-local.sh
+```
+
+```bash
+docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app up -d --build --wait
+```
+
+With telemetry, add the profile and point the containers at the collector by its Compose name:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://observability:4317 docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app --profile observability up -d --build --wait
+```
+
+Checked on 2026-10-20:
+
+* both migrate containers exited 0;
+* both services reported `Healthy`;
+* the services run as `uid=1654(app)`;
+* an event sent to an endpoint at `http://localhost:8080/health/live` (inside the Job Service container) was delivered with a 200 in 13 ms;
+* its trace arrived in Tempo as one trace of 26 spans across both services.
+
+Images are about 357 MB. The first build downloads the SDK image and NuGet packages; a BuildKit cache mount keeps the packages for later builds. Stop with the same files and profiles, using `down`.
+
+The containers run in the **Development** environment (dev tenant header, API explorer) because they are a local demo; production configuration is part of the public deployment below.
 
 ### Migrations
 

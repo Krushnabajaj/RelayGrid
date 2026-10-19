@@ -67,7 +67,33 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # Optional local telemetry backend (Grafana + Tempo + Loki + Prometheus + OTel collector in one container).
+  # Start with: docker compose --profile observability up -d   then open http://127.0.0.1:3000
+  # Point services at it with OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317. Everything stays on this machine:
+  # Grafana analytics, update checks, news, external snapshots and plugin auto-install are all switched off.
+  observability:
+    image: grafana/otel-lgtm:0.37.0
+    profiles: [observability]
+    environment:
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports:
+      - "127.0.0.1:3000:3000"   # Grafana (anonymous admin; reachable from this machine only)
+      - "127.0.0.1:4317:4317"   # OTLP gRPC
+      - "127.0.0.1:4318:4318"   # OTLP HTTP
+    volumes:
+      - ./infrastructure/monitoring/dashboards:/otel-lgtm/relaygrid-dashboards:ro
+      - ./infrastructure/monitoring/grafana-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/relaygrid.yaml:ro
+      - lgtmdata:/data
+    restart: unless-stopped
+
 volumes:
   pgdata:
   rabbitdata:
   redisdata:
+  lgtmdata:

@@ -44,11 +44,13 @@ dotnet test --project tests/UnitTests
 dotnet test --project tests/IntegrationTests
 ```
 
-Planned:
+Performance (k6 runs in a pinned container, so nothing needs installing; usage reporting is switched off). Start the stack with `bash scripts/development/start-local.sh --observability` first:
 
 ```bash
-k6 run tests/PerformanceTests/ingest.js
+docker run --rm -i -e K6_NO_USAGE_REPORT=true -e BASE=http://host.docker.internal:5101 -e RATE=100 -e DURATION=60s grafana/k6:1.3.0 run - < tests/PerformanceTests/ingest.js
 ```
+
+Then find the slow stage with `tests/PerformanceTests/stage-lag.sql`. Results: PERFORMANCE_RESULTS.md.
 
 ## CI (GitHub Actions, planned)
 
@@ -65,4 +67,4 @@ k6 run tests/PerformanceTests/ingest.js
 * Docker Desktop **running** (it was installed but not running on 2026-10-19).
 * .NET SDK 10.0.4xx (installed: 10.0.402).
 * Node.js 24 LTS (installed: 20.16, which is end-of-life and below Vite 8's minimum of 20.19).
-* k6 (not installed).
+* k6: not needed locally; the pinned `grafana/k6:1.3.0` image is used.

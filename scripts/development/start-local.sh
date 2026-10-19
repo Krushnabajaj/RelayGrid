@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts the local RelayGrid stack: Compose infrastructure, migrations, then each service in the background.
 # Logs: .local/logs/<service>.log   Stop with: bash scripts/development/stop-local.sh
+# --observability also starts Grafana/Tempo/Loki/Prometheus on http://127.0.0.1:3000 and sends the services' telemetry there.
 # Everything binds to localhost; nothing is exposed beyond this machine.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -10,8 +11,15 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 ASPNETCORE_ENVIRONMENT=Deve
 bash scripts/setup/init-env.sh --add-missing >/dev/null
 set -a; . ./.env; set +a
 
-echo "Starting infrastructure (PostgreSQL, RabbitMQ, Redis)..."
-docker compose up -d --wait >/dev/null
+profiles=()
+if [[ "${1:-}" == "--observability" ]]; then
+  profiles=(--profile observability)
+  export OTEL_EXPORTER_OTLP_ENDPOINT="${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}"
+  export OTEL_METRIC_EXPORT_INTERVAL="${OTEL_METRIC_EXPORT_INTERVAL:-10000}" # ms; the SDK default (60 s) is too coarse for per-minute rates
+fi
+
+echo "Starting infrastructure (PostgreSQL, RabbitMQ, Redis${profiles:+, observability})..."
+docker compose "${profiles[@]}" up -d --wait >/dev/null
 
 # name|project|url — only services that exist in this checkout are started.
 services=(
@@ -47,3 +55,4 @@ for entry in "${services[@]}"; do
   printf '  %-16s %s  ready=%s\n' "$name" "$url" "$(curl -s "$url/health/ready" || echo unreachable)"
 done
 echo "Explorers: http://localhost:5101/scalar (webhooks), http://localhost:5102/scalar (jobs)"
+if [[ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]]; then echo "Telemetry: $OTEL_EXPORTER_OTLP_ENDPOINT  →  Grafana http://127.0.0.1:3000 (dashboard: RelayGrid — Delivery overview)"; fi
