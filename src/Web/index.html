@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="RelayGrid helps developers deliver, test and observe API integrations reliably, even when downstream services fail." />
+    <meta name="referrer" content="no-referrer" />
+    <title>RelayGrid</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:title" content="RelayGrid" />
+    <meta property="og:image" content="/social-preview.png" />
+    <script>
+      // Apply a saved theme before first paint so there is no flash of the wrong theme.
+      try {
+        var t = localStorage.getItem("relaygrid.theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

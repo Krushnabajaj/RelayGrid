@@ -1,0 +1,145 @@
+/*
+ * RelayGrid design tokens: direction A "Switchboard" (docs/DESIGN_SYSTEM.md §2–§4, §8).
+ *
+ * This is the ONLY file that may contain literal colours, font families, radii, shadows or durations.
+ * Components reference these custom properties. Switching design direction means replacing this file
+ * (plus the logo assets in public/brand), not editing components.
+ *
+ * Theme selection:
+ *   - dark is the default;
+ *   - light follows prefers-color-scheme: light unless the user forced a theme;
+ *   - <html data-theme="light|dark"> (set by the theme toggle) overrides the system setting.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* §2 Colour — dark (default) */
+  --bg: #0c0d10;
+  --surface: #15171c;
+  --surface-2: #1d2027;
+  --border: #2a2e37;
+  --border-strong: #646b78;
+  --text: #ecedef;
+  --muted: #949aa6;
+  --primary: #ff8f3f;
+  --on-primary: #1c0f04;
+  --secondary: #8fb3d9;
+  --status-succeeded: #3ccb7f;
+  --status-retrying: #f2c94c;
+  --status-failed: #f0616d;
+  --status-pending: #8fb3d9;
+  --status-neutral: #8a909b;
+
+  /* Derived: 14 % tinted pill backgrounds (§5 Status pill) */
+  --tint-amount: 14%;
+  --shadow-overlay: none;
+  --backdrop: rgb(0 0 0 / 0.6);
+
+  /* §3 Typography */
+  --font-ui: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --display-stretch: 115%;
+  --display-weight: 700;
+  --display-tracking: -0.01em;
+  --label-size: 10.5px;
+  --label-tracking: 0.08em;
+
+  --fs-caption: 12px;
+  --lh-caption: 16px;
+  --fs-ui: 13px;
+  --lh-ui: 20px;
+  --fs-body: 15px;
+  --lh-body: 24px;
+  --fs-section: 18px;
+  --lh-section: 26px;
+  --fs-title: 22px;
+  --lh-title: 28px;
+  --fs-display: 32px;
+  --lh-display: 36px;
+  --fs-hero: 44px;
+  --lh-hero: 48px;
+
+  /* §4 Space (4 px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+
+  /* §4 Radius */
+  --radius-pill: 3px;
+  --radius-sm: 5px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-dialog: 10px;
+
+  /* Layout */
+  --rail-width: 208px;
+  --content-max: 1120px;
+  --tap-target: 44px;
+  --hairline: 1px;
+  --focus-ring-width: 2px;
+
+  /* §8 Motion */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Light, chosen by the system (unless the user forced dark). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #eceef2;
+    --border: #d7dbe2;
+    --border-strong: #7f8693;
+    --text: #121419;
+    --muted: #5a6170;
+    --primary: #b04a0a;
+    --on-primary: #ffffff;
+    --secondary: #2a649b;
+    --status-succeeded: #0c7140;
+    --status-retrying: #836100;
+    --status-failed: #bc2a38;
+    --status-pending: #2a649b;
+    --status-neutral: #5f6673;
+    --shadow-overlay: 0 8px 24px rgb(18 20 25 / 0.12);
+    --backdrop: rgb(18 20 25 / 0.35);
+  }
+}
+
+/* Light, forced by the theme toggle. Keep in sync with the block above. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --border: #d7dbe2;
+  --border-strong: #7f8693;
+  --text: #121419;
+  --muted: #5a6170;
+  --primary: #b04a0a;
+  --on-primary: #ffffff;
+  --secondary: #2a649b;
+  --status-succeeded: #0c7140;
+  --status-retrying: #836100;
+  --status-failed: #bc2a38;
+  --status-pending: #2a649b;
+  --status-neutral: #5f6673;
+  --shadow-overlay: 0 8px 24px rgb(18 20 25 / 0.12);
+  --backdrop: rgb(18 20 25 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}
