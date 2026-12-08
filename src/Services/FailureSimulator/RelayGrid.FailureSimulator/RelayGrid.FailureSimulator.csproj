@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>RelayGrid.FailureSimulator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only for StandardWebhooks (signature verification). The simulator itself never sends requests. -->
+    <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Outbound\RelayGrid.Outbound.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Security\RelayGrid.Security.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\RelayGrid.Observability\RelayGrid.Observability.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RelayGrid.UnitTests" />
+    <InternalsVisibleTo Include="RelayGrid.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,94 @@
+# RelayGrid Failure Simulator (APIForge): local walkthrough.
+# Run requests one by one in VS Code (REST Client extension), Visual Studio 2022+, or JetBrains Rider.
+# Prerequisites: docker compose up -d, migrate and run the simulator (docs/worklog/simulator.md). Everything stays on localhost.
+# Any UUID works as a tenant; change it to start with a clean, isolated tenant.
+
+@base = http://localhost:5103
+@tenant = 0199f6a0-0000-7000-8000-000000000001
+
+### 1. A receiver that fails twice with 503 (and Retry-After: 2), then answers 200
+# @name failTwice
+POST {{base}}/v1/simulator/scenarios
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{
+  "name": "Billing endpoint recovering",
+  "mode": "fail_first_n",
+  "params": { "n": 2, "status": 503, "retryAfterSeconds": 2 }
+}
+
+### 2. Send it a webhook three times (no tenant header: this is what the Job Service calls). 503, 503, then 200.
+POST {{base}}/hooks/{{failTwice.response.body.$.id}}
+Content-Type: application/json
+
+{ "type": "invoice.paid", "data": { "invoiceId": "inv_1001" } }
+
+### 3. What it received, newest first, with the expected-vs-actual summary
+GET {{base}}/v1/simulator/scenarios/{{failTwice.response.body.$.id}}/requests?limit=10
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+### 4. A receiver that verifies Standard Webhooks signatures. With no signingSecret, one is generated and shown once.
+# Unsigned requests to its hook get 401 (try step 5).
+# @name signed
+POST {{base}}/v1/simulator/scenarios
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "name": "Strict receiver", "mode": "always_ok", "verifySignature": true }
+
+### 5. Unsigned request to a verifying scenario: 401
+POST {{base}}/hooks/{{signed.response.body.$.id}}
+Content-Type: application/json
+
+{ "type": "invoice.paid" }
+
+### 6. Other modes: random failures that are reproducible thanks to the seed
+POST {{base}}/v1/simulator/scenarios
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "name": "Flaky 30%", "mode": "flaky_percent", "params": { "percent": 30, "status": 500, "seed": 42 } }
+
+### 7. A scripted sequence: 500, 429 (with Retry-After), then 200 forever
+POST {{base}}/v1/simulator/scenarios
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "name": "Sequence", "mode": "status_sequence", "params": { "statuses": [500, 429, 200], "retryAfterSeconds": 5 } }
+
+### 8. Slow (answers 200 after 2 s) and timeout (holds up to 35 s or until the client disconnects)
+POST {{base}}/v1/simulator/scenarios
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "name": "Slow", "mode": "slow", "params": { "delayMs": 2000 } }
+
+###
+POST {{base}}/v1/simulator/scenarios
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "name": "Black hole", "mode": "timeout", "params": { "holdMs": 35000 } }
+
+### 9. Validation: parameters are bounded (delay ≤ 30 000 ms) → 400 naming params.delayMs
+POST {{base}}/v1/simulator/scenarios
+Content-Type: application/json
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+{ "name": "Too slow", "mode": "slow", "params": { "delayMs": 60000 } }
+
+### 10. List scenarios (newest first, cursor paging; expired ones are gone)
+GET {{base}}/v1/simulator/scenarios?limit=10
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+### 11. Another tenant can't see the first tenant's scenario (404)
+GET {{base}}/v1/simulator/scenarios/{{failTwice.response.body.$.id}}
+X-RelayGrid-Dev-Tenant: 0199f6a0-0000-7000-8000-000000000002
+
+### 12. Delete it (its hook then answers 404)
+DELETE {{base}}/v1/simulator/scenarios/{{failTwice.response.body.$.id}}
+X-RelayGrid-Dev-Tenant: {{tenant}}
+
+### 13. Health
+GET {{base}}/health/ready
