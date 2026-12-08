@@ -260,7 +260,7 @@ function AcceptedResult({ result, keyUsed }: { result: SendEventResult; keyUsed:
         <dt>{REPLAYED_HEADER}</dt>
         <dd className="mono">{result.replayed ? "true" : "(not sent)"}</dd>
         <dt>Location</dt>
-        <dd className="mono break">{result.location ?? "—"}</dd>
+        <dd className="mono break">{result.location ?? "-"}</dd>
         <dt>Event</dt>
         <dd>
           <Link to={`/app/events/${result.body.id}`} className="mono break">

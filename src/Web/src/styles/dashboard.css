@@ -20,6 +20,46 @@
   gap: var(--space-4);
 }
 
+.kpi-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kpi-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .kpi-grid.cols-4,
+  .kpi-grid.cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-grid.cols-3 > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+/* Short numeric fields side by side instead of stretched across the page. */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .kpi-empty {
   font-size: var(--fs-section);
   line-height: var(--lh-display);
@@ -193,9 +233,13 @@
   width: auto;
 }
 
+.cell-url.cell-id {
+  max-width: 180px;
+}
+
 .cell-url {
   display: inline-block;
-  max-width: 280px;
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -608,6 +652,37 @@
   }
 }
 
-.connect {
-  max-width: 640px;
+/* Settings: the API key card on the left, the smaller cards stacked beside it, so wide screens aren't half empty. */
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.settings-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Full-page version (no API key yet): centred in the main area so the page doesn't read as empty. */
+.connect.connect-page {
+  width: 100%;
+  max-width: 720px;
+  margin: clamp(var(--space-6), 10vh, 128px) auto var(--space-6);
+  padding: var(--space-8);
+}
+
+@media (max-width: 767px) {
+  .connect.connect-page {
+    margin-top: var(--space-2);
+    padding: var(--space-4);
+  }
 }

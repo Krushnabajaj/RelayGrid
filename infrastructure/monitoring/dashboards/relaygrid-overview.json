@@ -1,5 +1,5 @@
 {
-  "title": "RelayGrid — Delivery overview",
+  "title": "RelayGrid delivery overview",
   "uid": "relaygrid-overview",
   "description": "Built only from metrics RelayGrid emits (RelayGrid.Observability). Empty panels mean no traffic yet, not zero.",
   "tags": ["relaygrid"],

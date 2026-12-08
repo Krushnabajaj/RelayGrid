@@ -6,7 +6,7 @@ export function NotFound({ inApp = false }: { inApp?: boolean }) {
   const body = (
     <div className="state">
       <h1 className="page-title">Page not found</h1>
-      <p>There is nothing at this address. It may be a screen that has not been built yet.</p>
+      <p>There is nothing at this address. Check the link, or head back.</p>
       <Link to={inApp ? "/app" : "/"} className="btn btn-secondary">
         {inApp ? "Back to overview" : "Back to home"}
       </Link>

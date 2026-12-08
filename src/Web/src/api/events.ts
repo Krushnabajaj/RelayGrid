@@ -13,22 +13,6 @@ export async function listEvents(
   return (await request<Page<EventListItem>>(`/v1/events${query ? `?${query}` : ""}`, { signal })).data;
 }
 
-/**
- * Counts events by walking pages (the API has no count yet). Stops after `maxPages` pages of 100 and
- * reports `capped` so the UI says "at least N" instead of inventing a total.
- */
-export async function countEvents(maxPages = 10, signal?: AbortSignal) {
-  let cursor: string | null = null;
-  let total = 0;
-  for (let page = 0; page < maxPages; page++) {
-    const result: Page<EventListItem> = await listEvents({ limit: 100, cursor }, signal);
-    total += result.data.length;
-    cursor = result.nextCursor;
-    if (!cursor) return { total, capped: false };
-  }
-  return { total, capped: true };
-}
-
 export async function getEvent(id: string, signal?: AbortSignal) {
   return (await request<EventDetail>(`/v1/events/${encodeURIComponent(id)}`, { signal })).data;
 }

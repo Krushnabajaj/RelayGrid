@@ -1,80 +1,85 @@
-# Service Catalog
+# Service catalog
 
-> **Status: PROPOSED (2026-10-19). No service exists yet.** Run commands and test names are placeholders until the service is built; this file will be updated as each one lands.
+Four backend services, five shared libraries and the dashboard. Ports are the local defaults used by `scripts/development/start-local.sh` and the `app` Compose profile. Every service has a Development-only API explorer at `/scalar` and serves `/health/live` and `/health/ready`.
 
 ## gateway
 
-> **Status 2026-10-20: implemented and tested** (M2). Project: `src/Gateway/RelayGrid.Gateway` (+ Policy module `src/Services/PolicyService/RelayGrid.Policy`) · port 5100 · schema `policy` · serves the dashboard from `Gateway:WebRoot` · explorer `/scalar` (Development). Details: docs/worklog/gateway.md.
+Project: `src/Gateway/RelayGrid.Gateway` (with the Policy module `src/Services/PolicyService/RelayGrid.Policy`) · port 5100 · schema `policy`.
 
 | | |
 |---|---|
-| Purpose | Single public entry point (Gatekeeper). Hosts the Policy module. |
-| Responsibilities | Route `/v1/*` to services (YARP); API key and sandbox-session authentication; tenant resolution; token-bucket rate limiting; correlation id; mint internal identity tokens; API key, tenant policy and audit APIs (Policy module). |
-| Dependencies | PostgreSQL (`policy`), Redis (rate limits, key cache, revocation pub/sub). Webhook Service and Simulator as upstreams. |
-| Public API | `POST /v1/sandbox` · `GET/POST /v1/api-keys` · `POST /v1/api-keys/{id}:rotate` · `DELETE /v1/api-keys/{id}` · `GET /v1/policy` · `GET /v1/audit-log` · proxy (deny by default, `Edge/RouteScopes.cs`) for `/v1/endpoints`, `/v1/events`, `/v1/event-types`, `/v1/deliveries`, `/v1/simulator`, `/v1/jobs`, `/v1/workers`, `/v1/stats` |
+| Purpose | Single public entry point (Gatekeeper). Hosts the Policy module and serves the built dashboard. |
+| Responsibilities | Route `/v1/*` to services (YARP, deny by default); API key authentication and scopes; tenant resolution; token-bucket rate limits and daily quotas; body size limits; correlation ids; minting internal identity tokens; API key, sandbox, tenant policy and audit APIs (Policy module). |
+| Dependencies | PostgreSQL (`policy`), Redis (rate limits, quotas, key revocation pub/sub). Webhook Service, Job Service and Simulator as upstreams. |
+| Public API | `POST /v1/sandbox` · `GET/POST /v1/api-keys` · `POST /v1/api-keys/{id}:rotate` · `DELETE /v1/api-keys/{id}` · `GET /v1/policy` · `GET /v1/audit-log` · proxied: `/v1/endpoints`, `/v1/events`, `/v1/event-types`, `/v1/deliveries`, `/v1/stats`, `/v1/jobs`, `/v1/workers`, `/v1/simulator` |
 | Owns data | `policy` schema |
-| Config | `ConnectionStrings__Policy`, `Redis__Connection`, `Policy__*` (tenant defaults, `SimulatorBaseUrl`), `Gateway__*` (key-write bucket, sandbox creations, `WebRoot`), `RG_IDENTITY_PRIVATE_KEY`, `ReverseProxy__Clusters__*` |
-| Health | `/health/live`; `/health/ready` (PostgreSQL; Redis reported degraded, not failed) |
-| Limitations | Policy module shares the Gateway's process and failure domain (ADR-0002). |
+| Config | `ConnectionStrings__Policy`, `Redis__Connection`, `Policy__*` (tenant defaults, `SimulatorBaseUrl`), `Gateway__*` (key-write bucket, sandbox creations per hour, `WebRoot`), `RG_IDENTITY_PRIVATE_KEY`, `ReverseProxy__Clusters__*` |
+| Health | ready = PostgreSQL reachable; Redis reported as degraded, not failed |
+| Commands | `-- migrate` applies the `policy` migrations; the project also has admin commands for tenants and policies (`GatewayCommands.cs`) |
+| Tests | `tests/UnitTests/Gateway`, `tests/IntegrationTests/Gateway` |
+| Limitations | The Policy module shares the Gateway's process and failure domain ([ADR-0002](adr/ADR-0002-deployable-boundaries.md)). |
 
 ## webhook-service
 
-> **Status 2026-10-20: implemented and tested** (RG-010 to RG-018, M3, M4): endpoints, subscriptions, idempotent event acceptance, outbox relay (batched confirms), concurrent attempt-result consumer, replay, cancel, lost-message sweep, stats and event types. The tenant comes from the Gateway's identity token. Development-only API explorer at `/scalar`.
-> Project: `src/Services/WebhookService/RelayGrid.WebhookService` · Local URL: `http://localhost:5101` · OpenAPI (Development): `/openapi/v1.json`
-> Migrate: `dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService -- migrate` · Run: `dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService` (load `.env` first, see DEPLOYMENT.md)
-> Tests: `tests/UnitTests/WebhookService`, `tests/IntegrationTests/WebhookService`
+Project: `src/Services/WebhookService/RelayGrid.WebhookService` · port 5101 · schema `webhooks` · OpenAPI (Development): `/openapi/v1.json`.
 
 | | |
 |---|---|
-| Purpose | HookRelay core domain. |
-| Responsibilities | Endpoints (with SSRF validation and encrypted signing secrets), event types, subscriptions, event acceptance with idempotency, delivery fan-out, outbox relay, consume attempt results, replay, cancellation, delivery history queries, stats queries. |
-| Dependencies | PostgreSQL (`webhooks`), RabbitMQ (publish via outbox; consume `delivery.attempt-completed`). |
-| Public API (via Gateway) | `POST/GET/PATCH/DELETE /v1/endpoints`, `POST /v1/endpoints/{id}/secret:rotate`, `POST/GET/DELETE /v1/endpoints/{id}/subscriptions`, `POST /v1/events` (`Idempotency-Key`), `GET /v1/events`, `GET /v1/events/{id}`, `GET /v1/deliveries?state=&endpointId=&cursor=`, `GET /v1/deliveries/{id}` (with attempts), `POST /v1/deliveries/{id}:replay`, `POST /v1/deliveries/{id}:cancel`, `GET /v1/stats/overview?window=1h|24h|7d`, `GET /v1/event-types` |
-| Internal API | `GET /internal/v1/deliveries/{id}/dispatch` (Job Service only) |
+| Purpose | HookRelay, the core domain. |
+| Responsibilities | Endpoints (URL policy, encrypted and rotatable signing secrets), subscriptions, idempotent event acceptance, delivery fan-out, outbox relay with batched publisher confirms, consuming attempt results, replay, cancellation, lost-message sweep, delivery history, event types and stats queries. |
+| Dependencies | PostgreSQL (`webhooks`), RabbitMQ (publish through the outbox; consume `delivery.attempt-completed`). |
+| Public API (through the Gateway) | `POST/GET/PATCH/DELETE /v1/endpoints`, `POST /v1/endpoints/{id}/secret:rotate`, `POST/GET/DELETE /v1/endpoints/{id}/subscriptions`, `POST /v1/events` (`Idempotency-Key`), `GET /v1/events`, `GET /v1/events/{id}`, `GET /v1/deliveries?state=&endpointId=&cursor=`, `GET /v1/deliveries/{id}` (with attempts), `POST /v1/deliveries/{id}:replay`, `POST /v1/deliveries/{id}:cancel`, `GET /v1/event-types`, `GET /v1/stats/overview?window=1h\|24h\|7d` |
+| Internal API | `GET /internal/v1/deliveries/{id}/dispatch` (Job Service only, shared service token) |
 | Messages out | `delivery.requested` v1, `delivery.cancel-requested` v1 |
-| Messages in | `delivery.attempt-completed` v1 |
+| Messages in | `delivery.attempt-completed` v1 (8 concurrent handlers) |
 | Owns data | `webhooks` schema |
-| Health | ready = PostgreSQL reachable (RabbitMQ not required thanks to the outbox) |
-| Pagination | Cursor-based (`created_at`, `id`) for events and deliveries; page size ≤ 100 |
+| Config | `ConnectionStrings__Webhooks`, `RG_WEBHOOKS_DB_PASSWORD`, `RG_SECRETS_KEY`, `RG_INTERNAL_TOKEN`, `RG_IDENTITY_PUBLIC_KEY`, `RabbitMq__*`, `Messaging__PendingSweep__*`, `Endpoints__AllowInsecureHosts` |
+| Health | ready = PostgreSQL reachable (RabbitMQ not required, thanks to the outbox) |
+| Pagination | Cursor-based (`created_at`, `id`) for endpoints, events and deliveries; page size at most 100 |
+| Tests | `tests/UnitTests/WebhookService`, `tests/IntegrationTests/WebhookService`, `tests/IntegrationTests/Messaging`, `tests/IntegrationTests/EndToEnd` |
 
 ## job-service
 
-> **Status 2026-10-20: implemented and tested** (RG-013 to RG-016, E2E RG-018). Project: `src/Services/JobProcessingService/RelayGrid.JobProcessingService` · port 5102 · schema `jobs` · explorer `/scalar` (Development). Migrate: `dotnet run --project … -- migrate`.
+Project: `src/Services/JobProcessingService/RelayGrid.JobProcessingService` · port 5102 · schema `jobs`.
 
 | | |
 |---|---|
-| Purpose | TaskForge: durable job execution. |
-| Responsibilities | Consume `delivery.requested` → create job (idempotent); dispatcher with adaptive timer; `SKIP LOCKED` claims; leases and fencing tokens; `webhook.deliver` handler (fetch dispatch spec, sign, SSRF-guarded POST, classify outcome); backoff scheduling; dead-lettering; lease recovery sweep; worker heartbeat; graceful drain; cancellation; job query API. |
-| Dependencies | PostgreSQL (`jobs`), RabbitMQ, Webhook Service internal API, outbound HTTPS. |
-| API (via Gateway) | `GET /v1/jobs?state=`, `GET /v1/jobs/{id}` (with executions), `POST /v1/jobs/{id}:cancel`, `GET /v1/workers`, `GET /v1/stats/queue` |
+| Purpose | TaskForge, durable job execution. |
+| Responsibilities | Consume `delivery.requested` and create a job (idempotent); event-driven dispatcher with an adaptive timer; `SKIP LOCKED` claims; leases and fencing tokens; the `webhook.deliver` handler (fetch dispatch spec, sign, SSRF-guarded POST, classify the outcome); backoff scheduling; dead-lettering; lease recovery; per-endpoint concurrency limit; worker heartbeats; graceful drain; cancellation; job and worker queries. |
+| Dependencies | PostgreSQL (`jobs`), RabbitMQ, the Webhook Service internal API, outbound HTTPS. |
+| API (through the Gateway) | `GET /v1/jobs?state=`, `GET /v1/jobs/{id}` (with executions), `GET /v1/workers`, `GET /v1/stats/queue` |
 | Messages out | `delivery.attempt-completed` v1 |
-| Messages in | `delivery.requested` v1, `delivery.cancel-requested` v1 |
+| Messages in | `delivery.requested` v1 (8 concurrent handlers), `delivery.cancel-requested` v1 |
 | Owns data | `jobs` schema |
-| Config | `Worker__Concurrency` (default 8), `Worker__ClaimBatchSize`, `Worker__MaxConcurrentPerEndpoint` (default 4), `Worker__LeaseDuration`, `Worker__SafetySweepInterval`, `Worker__DrainTimeout`, `Outbound__*` limits, `RG_IDENTITY_PUBLIC_KEY` |
-| Health | live; ready = PostgreSQL reachable; RabbitMQ consumer state reported as degraded |
+| Config | `Worker__Concurrency` (default 8), `Worker__ClaimBatchSize` (8), `Worker__MaxConcurrentPerEndpoint` (4), `Worker__LeaseDuration` (60 s), `Worker__SafetySweepInterval` (1 min), `Worker__DrainTimeout` (20 s), `Worker__HeartbeatInterval` (15 s), `RG_INTERNAL_TOKEN`, `RG_IDENTITY_PUBLIC_KEY` |
+| Health | ready = PostgreSQL reachable; RabbitMQ consumer state reported as degraded |
+| Tests | `tests/UnitTests/JobProcessingService`, `tests/IntegrationTests/JobProcessingService`, `tests/IntegrationTests/EndToEnd` |
 
 ## simulator
 
-> **Status 2026-10-20: implemented and tested** (RG-017; end to end with the real Job Service in `DeliveryPipelineTests`). Project: `src/Services/FailureSimulator/RelayGrid.FailureSimulator` · port 5103 · schema `simulator`. Details: docs/worklog/simulator.md.
+Project: `src/Services/FailureSimulator/RelayGrid.FailureSimulator` · port 5103 · schema `simulator`.
 
 | | |
 |---|---|
-| Purpose | APIForge: a controlled receiver that makes failures visible. |
-| Responsibilities | Scenario CRUD per tenant; receive webhooks at `/hooks/{scenarioId}`; verify Standard Webhooks signatures; respond per scenario (status, delay ≤ 30 s, timeout, fail-first-N, flaky %, status sequence); record received requests (metadata only); expected-vs-actual results API. |
+| Purpose | APIForge, a controlled receiver that makes failures visible. |
+| Responsibilities | Scenario management per tenant; receive webhooks at `/hooks/{scenarioId}`; verify Standard Webhooks signatures; answer per scenario (always OK, always fail, fail first N, flaky percentage, slow, timeout, status sequence); record received requests (metadata only); expected-versus-actual report. |
 | Dependencies | PostgreSQL (`simulator`). |
-| API (via Gateway) | `POST/GET/DELETE /v1/simulator/scenarios`, `GET /v1/simulator/scenarios/{id}/requests` |
-| Inbound hook URL | `POST /hooks/{scenarioId}`, unauthenticated by design (the unguessable scenario id plus optional signature verification). The planned cloud protection (network policy or a secret path segment) is not built. |
+| API (through the Gateway) | `POST/GET /v1/simulator/scenarios`, `GET/DELETE /v1/simulator/scenarios/{id}`, `GET /v1/simulator/scenarios/{id}/requests` |
+| Inbound hook URL | `POST /hooks/{scenarioId}`, unauthenticated by design (the unguessable scenario id plus optional signature verification). |
 | Owns data | `simulator` schema |
-| Security | Never makes outbound requests. Bounded delays and request sizes. Data expires after 24 h. |
+| Security | Never makes outbound requests. Bounded delays and request sizes. Scenarios and their requests expire after 24 h. |
+| Tests | `tests/UnitTests/FailureSimulator`, `tests/IntegrationTests/Simulator` |
 
 ## Shared libraries (`src/BuildingBlocks`)
 
-Created only when a second service needs the code.
-
 | Library | Contents |
 |---|---|
-| `RelayGrid.Contracts` | Versioned integration message records and their JSON schema snapshots. No domain logic. |
-| `RelayGrid.Messaging` | RabbitMQ connection management, outbox relay (batched publisher confirms), inbox, consumer base with per-consumer concurrency and dead-lettering. |
-| `RelayGrid.Observability` | OpenTelemetry setup (traces, metrics, logs; exported only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set), `ActivitySource`/`Meter` names, histogram buckets, correlation middleware. |
-| `RelayGrid.Outbound` | SSRF-guarded `HttpClient` handler (checked at connect time), blocked address ranges, Standard Webhooks signer/verifier. |
+| `RelayGrid.Contracts` | Versioned integration message records and the dispatch contract. No domain logic. |
+| `RelayGrid.Messaging` | RabbitMQ connection management and topology (quorum queues, delivery limit, dead-letter queue), outbox relay with batched publisher confirms, inbox, consumers with per-consumer concurrency. |
+| `RelayGrid.Observability` | OpenTelemetry setup (traces, metrics, logs; exported only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set), `ActivitySource` and `Meter` names, histogram buckets, correlation-id middleware. |
+| `RelayGrid.Outbound` | SSRF-guarded `HttpClient` handler (checked at connect time), blocked address ranges, Standard Webhooks signer and verifier. |
 | `RelayGrid.Security` | Internal identity tokens (ES256): the Gateway's issuer, the services' verifier, and `TenantIdentity`, which resolves the tenant on `/v1` routes. |
+
+## Dashboard (`src/Web`)
+
+React 19, TypeScript, Vite and TanStack Query. Built into the Gateway image and served from the Gateway's origin. It calls only the public API with an API key. Pages: landing and architecture pages, Overview, Events, Endpoints, Deliveries, Guided demo, Simulator, Jobs, Observability, Settings. Tests: Vitest and Testing Library (`npm test`). Design rules: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).

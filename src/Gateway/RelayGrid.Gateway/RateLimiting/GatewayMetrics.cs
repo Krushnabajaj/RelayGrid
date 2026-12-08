@@ -2,7 +2,7 @@ using System.Diagnostics.Metrics;
 
 namespace RelayGrid.Gateway.RateLimiting;
 
-/// <summary>Gateway metrics (ARCHITECTURE §11). Exported once the OpenTelemetry setup lands (M4); visible to dotnet-counters today.</summary>
+/// <summary>Gateway metrics (ARCHITECTURE §11). Exported through OpenTelemetry with the other RelayGrid meters.</summary>
 public sealed class GatewayMetrics : IDisposable
 {
     public const string MeterName = "RelayGrid.Gateway";

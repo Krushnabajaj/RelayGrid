@@ -35,6 +35,4 @@ public sealed class Tenant
         var id = Guid.CreateVersion7();
         return new() { Id = id, Name = $"sandbox-{id.ToString("N")[^8..]}", Kind = TenantKind.Sandbox, CreatedAt = now, ExpiresAt = now + lifetime };
     }
-
-    public bool IsUsable(DateTimeOffset now) => DisabledAt is null && (ExpiresAt is not { } expires || now < expires);
 }

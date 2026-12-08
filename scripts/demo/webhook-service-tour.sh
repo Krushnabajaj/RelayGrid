@@ -15,7 +15,11 @@ for url in "$BASE" "$RECEIVER"; do
   esac
 done
 
-new_uuid() { cat /proc/sys/kernel/random/uuid 2>/dev/null || powershell -NoProfile -Command "[guid]::NewGuid().ToString()" | tr -d '\r'; }
+new_uuid() { # Linux, macOS, then Windows (Git Bash)
+  cat /proc/sys/kernel/random/uuid 2>/dev/null ||
+    { command -v uuidgen >/dev/null && uuidgen | tr 'A-Z' 'a-z'; } ||
+    powershell -NoProfile -Command "[guid]::NewGuid().ToString()" | tr -d '\r'
+}
 TENANT="$(new_uuid)"
 OTHER_TENANT="$(new_uuid)"
 KEY="tour-$(date +%s)"

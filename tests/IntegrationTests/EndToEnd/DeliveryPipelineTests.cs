@@ -10,7 +10,7 @@ using RelayGrid.WebhookService.Api;
 namespace RelayGrid.IntegrationTests.EndToEnd;
 
 /// <summary>
-/// RG-018, the vertical slice end to end. The real Webhook Service and Job Service run against a private database and
+/// The delivery pipeline end to end. The real Webhook Service and Job Service run against a private database and
 /// RabbitMQ virtual host and deliver signed webhooks over a real socket to a scripted receiver on localhost:
 /// API → transaction + outbox → RabbitMQ → job → lease → dispatch spec → signed POST → result → RabbitMQ → delivery state.
 /// DNS is faked, so nothing ever leaves this machine.
@@ -256,7 +256,7 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
     [Fact]
     public async Task The_failure_simulator_verifies_each_signed_retry_and_reports_what_it_expected()
     {
-        // RG-017 + RG-018 against the real Simulator over a real socket: fail twice with 503, then accept.
+        // Against the real Simulator over a real socket: fail twice with 503, then accept.
         await using var simulator = await SimulatorHost.StartAsync(_pipeline.Environment);
         var scenarios = simulator.CreateClientForTenant(_pipeline.Tenant);
 

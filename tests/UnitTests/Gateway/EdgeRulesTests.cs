@@ -31,7 +31,6 @@ public sealed class EdgeRulesTests
     [InlineData("POST", "/v1/deliveries/dlv_1:cancel", Scopes.DeliveriesReplay, false)]
     [InlineData("POST", "/v1/simulator/scenarios", Scopes.EndpointsManage, false)]
     [InlineData("GET", "/v1/jobs/job_1", Scopes.EventsRead, false)]
-    [InlineData("POST", "/v1/jobs/job_1:cancel", Scopes.DeliveriesReplay, false)]
     [InlineData("GET", "/v1/workers", Scopes.EventsRead, false)]
     public void Each_route_requires_its_documented_scope(string method, string path, string? scope, bool anonymous)
     {
@@ -54,6 +53,7 @@ public sealed class EdgeRulesTests
     [InlineData("GET", "/internal/v1/deliveries/dlv_1/dispatch")]
     [InlineData("GET", "/v1/internal/v1/deliveries/dlv_1/dispatch")]
     [InlineData("POST", "/v1/stats/overview")]
+    [InlineData("POST", "/v1/jobs/job_1:cancel")] // no service handles it
     public void Unlisted_routes_are_denied_by_default(string method, string path)
     {
         Assert.Null(RouteScopes.Resolve(method, new PathString(path)));

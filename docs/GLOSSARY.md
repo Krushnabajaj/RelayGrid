@@ -11,7 +11,7 @@
 | **Message broker** | Software (here RabbitMQ) that passes messages between services so they don't have to call each other directly or be online at the same time. |
 | **Durable job record** | A row in the database describing work to do, its status and when to try next. It survives crashes. |
 | **Worker** | A background process that picks up jobs and performs them. |
-| **Lease** | A time-limited claim a worker places on a job: "this is mine for 40 seconds". If the worker dies, the lease runs out and another worker can take the job. |
+| **Lease** | A time-limited claim a worker places on a job: "this is mine for 60 seconds". If the worker dies, the lease runs out and another worker can take the job. |
 | **Fencing token** | A number that goes up every time a job is claimed. A worker whose lease expired holds an old number, so its late updates are refused. |
 | **Idempotency** | Doing something twice has the same effect as doing it once. An idempotency key lets a client safely retry a request. |
 | **At-least-once delivery** | Every event will arrive, but occasionally more than once. Receivers should deduplicate using `webhook-id`. |

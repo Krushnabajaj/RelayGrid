@@ -13,7 +13,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 
 function durationMs(start: string, end: string) {
   const ms = new Date(end).getTime() - new Date(start).getTime();
-  return Number.isNaN(ms) ? "—" : `${ms.toLocaleString()} ms`;
+  return Number.isNaN(ms) ? "-" : `${ms.toLocaleString()} ms`;
 }
 
 export function JobDetail() {
@@ -97,7 +97,7 @@ export function JobDetail() {
             <time dateTime={job.createdAt}>{formatDateTime(job.createdAt)}</time>
           </dd>
           <dt>Finished</dt>
-          <dd className="num">{job.completedAt ? <time dateTime={job.completedAt}>{formatDateTime(job.completedAt)}</time> : "—"}</dd>
+          <dd className="num">{job.completedAt ? <time dateTime={job.completedAt}>{formatDateTime(job.completedAt)}</time> : "-"}</dd>
         </dl>
       </section>
 
@@ -141,7 +141,7 @@ export function JobDetail() {
                       </span>
                     </td>
                     <td data-label="Status" className="num mono">
-                      {e.statusCode ?? "—"}
+                      {e.statusCode ?? "-"}
                     </td>
                     <td data-label="Worker" className="mono caption">
                       {e.workerId} · {e.leaseToken}
@@ -154,7 +154,7 @@ export function JobDetail() {
                     </td>
                     <td data-label="Error" className="caption">
                       {e.errorKind ? <span className="mono">{e.errorKind}: </span> : null}
-                      {e.errorMessage ?? "—"}
+                      {e.errorMessage ?? "-"}
                     </td>
                   </tr>
                 ))}

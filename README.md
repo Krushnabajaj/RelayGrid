@@ -1,102 +1,145 @@
 <p align="center">
-  <img alt="RelayGrid logo" src="docs/assets/brand/relaygrid-logo-800w.png" width="400" height="202">
+  <img alt="RelayGrid" src="docs/assets/brand/relaygrid-logo-800w.png" width="360">
 </p>
 
-# RelayGrid
+<p align="center">
+  <strong>Webhook delivery, job processing and observability that keep working when the receiver doesn't.</strong>
+</p>
 
-**RelayGrid helps developers deliver, test and observe API integrations reliably, even when downstream services fail.**
+<p align="center">
+  <a href="https://github.com/Krushnabajaj/RelayGrid/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Krushnabajaj/RelayGrid/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-green"></a>
+</p>
 
-> **Project status (2026-12-08): the core delivery pipeline works end to end.** Events are accepted durably, published through a transactional outbox to RabbitMQ, executed as leased jobs, delivered with Standard Webhooks signatures through an SSRF guard, retried with jittered backoff, dead-lettered and replayable, all covered by 596 .NET and 79 web tests. A Gateway authenticates API keys, applies Redis rate limits and forwards a signed identity to each service; a Failure Simulator makes receivers fail on purpose; and a dashboard with a guided demo shows a webhook failing and recovering. Every hop is traced with OpenTelemetry and viewable in a local Grafana, and a k6 baseline found and fixed four throughput bottlenecks ([docs/PERFORMANCE_RESULTS.md](docs/PERFORMANCE_RESULTS.md)). Nothing is deployed: by design everything runs on your machine. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for the truthful, per-feature status.
+![The guided demo: a receiver fails twice with 503, RelayGrid retries with backoff and the third signed attempt is accepted](docs/assets/screenshots/guided-demo.png)
 
-## The problem
+## What it does
 
-Webhooks and asynchronous integrations fail in ordinary ways: receivers return 500s or time out, events are delivered twice, workers crash mid-job, queues back up, one tenant floods the system, and nobody can tell afterwards what happened. RelayGrid brings reliable delivery, durable job processing, traffic control, failure simulation and end-to-end tracing together in one platform. See [docs/PRODUCT_OVERVIEW.md](docs/PRODUCT_OVERVIEW.md).
-
-## Capabilities
+Sending a webhook is one HTTP request. Delivering it reliably is not: receivers time out, return 500s, or get the same event twice; workers crash mid-request; one busy tenant slows everyone down. RelayGrid handles that path end to end.
 
 | Module | What it does |
 |---|---|
-| **HookRelay** | Endpoints, subscriptions, durable event acceptance with idempotency keys, signed delivery (Standard Webhooks), retries with exponential backoff and jitter, dead-lettering, replay |
-| **TaskForge** | PostgreSQL-backed jobs with `SKIP LOCKED` claiming, leases with fencing tokens, crash recovery, heartbeats, graceful shutdown |
-| **Gatekeeper** | Hashed API keys, tenant isolation, Redis token-bucket rate limits with standard headers, quotas, audit log |
-| **APIForge** | Controlled failure simulator (status codes, delays, timeouts, fail-then-recover), signature verification, SSRF-safe outbound policy |
-| **TracePilot** | OpenTelemetry traces across HTTP, outbox, RabbitMQ and delayed retries; metrics; structured logs |
+| **HookRelay** | Endpoints and subscriptions, durable event acceptance with idempotency keys, Standard Webhooks signatures, retries with exponential backoff and jitter, dead-lettering, replay and cancel |
+| **TaskForge** | PostgreSQL job queue with `FOR UPDATE SKIP LOCKED` claiming, leases with fencing tokens, crash recovery, heartbeats and graceful drain |
+| **Gatekeeper** | YARP gateway with hashed API keys, tenant isolation, Redis token-bucket rate limits, quotas, sandbox tenants and an audit log |
+| **APIForge** | A failure simulator to test against: status codes, delays, timeouts, flaky and fail-then-recover scenarios, with signature verification |
+| **TracePilot** | OpenTelemetry traces from the API call through RabbitMQ to every attempt, plus metrics, structured logs and a Grafana dashboard |
 
-## Technology
+## Screenshots
 
-.NET 10 (LTS) · ASP.NET Core · YARP · EF Core 10 + Npgsql · PostgreSQL 18 · RabbitMQ 4 · Redis · OpenTelemetry · React + TypeScript + Vite · xUnit · Testcontainers · k6 · Docker Compose · GitHub Actions.
-Every major choice has a reason recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
+| Overview | Delivery timeline |
+|---|---|
+| ![Overview: events accepted, delivery success, first-attempt success and latency for the last 24 hours](docs/assets/screenshots/overview.png) | ![A delivery with every attempt, its status code, duration and trace id](docs/assets/screenshots/delivery.png) |
+| **Failure Simulator** | **Landing page** |
+| ![Creating a scenario that fails twice and then recovers](docs/assets/screenshots/simulator.png) | ![The RelayGrid landing page](docs/assets/screenshots/landing.png) |
 
-## Architecture at a glance
+## Quick start
 
-Four backend services (Gateway with a Policy module, Webhook Service, Job Service, Simulator), a static React frontend, and one PostgreSQL server with a schema and role per service. Integration events travel through RabbitMQ using a transactional outbox; scheduling and recovery live in PostgreSQL. Delivery is **at-least-once**, never "exactly-once". Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Local setup
-
-One command starts everything that exists in this checkout (infrastructure, migrations, services; logs in `.local/logs`):
+You need Docker Desktop, the .NET 10 SDK, Node.js 20.16 or newer, and bash (Git Bash on Windows).
 
 ```bash
+git clone https://github.com/Krushnabajaj/RelayGrid.git
+cd RelayGrid
 bash scripts/setup/init-env.sh
-```
-
-```bash
 bash scripts/development/start-local.sh
 ```
 
-Add `--observability` to also start Grafana on http://127.0.0.1:3000 with a RelayGrid dashboard, traces and logs. Stop the services with `bash scripts/development/stop-local.sh`. To run the services as containers instead, see "Run the services as containers" in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Open **http://localhost:5100** and choose **Try the demo**. It creates a 24-hour sandbox tenant, points an endpoint at a simulated receiver that answers 503 twice, sends an event and shows each attempt live until the third one is accepted.
 
-Prerequisites: Docker Desktop, .NET SDK 10.0.4xx, bash (Git Bash on Windows). The infrastructure alone, step by step:
+Also available once it is running:
+
+* `start-local.sh --observability` adds Grafana at http://127.0.0.1:3000 with the *RelayGrid delivery overview* dashboard, traces in Tempo and logs in Loki.
+* API explorers: http://localhost:5100/scalar for the Gateway, and :5101, :5102, :5103 for each service.
+* `bash scripts/demo/webhook-service-tour.sh` walks through idempotency, a 409 conflict, SSRF protection and tenant isolation in the terminal.
+* `bash scripts/development/stop-local.sh` stops the services. To run everything as containers instead, see [DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  client["Client app or dashboard"] -->|"API key"| gw["Gateway<br/>auth, rate limits"]
+  gw --> wh["Webhook Service"]
+  gw --> sim["Failure Simulator"]
+  wh -->|"transactional outbox"| mq[("RabbitMQ")]
+  mq --> job["Job Service<br/>leased jobs"]
+  job -->|"signed webhook"| recv["Receiver"]
+  job -->|"attempt result"| mq
+  gw --- redis[("Redis")]
+  wh --- pg[("PostgreSQL<br/>schema per service")]
+  job --- pg
+  sim --- pg
+  gw --- pg
+```
+
+Four services, one PostgreSQL server where each service owns its schema and role, and RabbitMQ in between. An event is committed together with its deliveries and outbox messages before the API answers 202, so a broker outage never loses an accepted event. Delivery is at-least-once, with a stable webhook id for receivers to deduplicate. The full design is in [ARCHITECTURE.md](docs/ARCHITECTURE.md), and the reasoning behind each major choice is in the [decision records](docs/adr/).
+
+## Tests and performance
+
+| Guarantee | Proven by |
+|---|---|
+| **0 accepted events lost**, with RabbitMQ down or a crash between publishing and marking | `EventPublishingTests`, `OutboxRelayTests` |
+| **8 → 1**: 8 requests sent at once with one idempotency key create exactly 1 event and 1 outbox message | `EventsApiTests` |
+| **1 trace per event**: the API call, the RabbitMQ publish, the Job Service consumer, the webhook attempt and the result share one trace id | `DeliveryPipelineTests` |
+| **Relay lag cut from 28 s to 63 ms** (median) after k6 exposed one-at-a-time broker confirms | k6, fix 1 in [PERFORMANCE_RESULTS.md](docs/PERFORMANCE_RESULTS.md) |
+| **59 ms p95** to durably accept an event at 100 events/s, 0 failed requests, default settings | k6 run 5 |
+| **1,800 jobs raced by 6 workers**, each claimed exactly once; a worker that lost its lease is fenced out | `JobStoreTests` |
+| **Every retry signed and verified**: 503, 503, 200 received by the simulator with 0 rejected signatures | `DeliveryPipelineTests` |
+
+* **596 .NET tests** (400 unit, 196 integration) and **79 web tests**, run by GitHub Actions on every push.
+* Integration tests use real PostgreSQL, RabbitMQ and Redis through Testcontainers, including end-to-end delivery to the real simulator over a socket.
+* k6 load tests found four bottlenecks. Fixing them, with a higher per-endpoint concurrency limit for the test, cut the time to deliver 6,000 events from **116 s to 61 s** on one laptop; with default settings delivery keeps pace at 50 events/s. Method and numbers: [PERFORMANCE_RESULTS.md](docs/PERFORMANCE_RESULTS.md).
 
 ```bash
-bash scripts/setup/init-env.sh
+dotnet test --solution RelayGrid.slnx
 ```
 
 ```bash
-docker compose up -d
+cd src/Web && npm ci && npm test
 ```
 
-```bash
-bash scripts/database/verify-isolation.sh
+Docker must be running for the integration tests.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Services | .NET 10, ASP.NET Core minimal APIs, YARP, EF Core 10 with Npgsql |
+| Data and messaging | PostgreSQL 18, RabbitMQ 4, Redis |
+| Observability | OpenTelemetry, Grafana, Tempo, Loki, Prometheus |
+| Dashboard | React 19, TypeScript, Vite, TanStack Query |
+| Testing | xUnit v3, Testcontainers, Vitest, Testing Library, k6 |
+| Tooling | Docker Compose, GitHub Actions |
+
+## Project layout
+
+```text
+src/
+  Gateway/            YARP edge: API keys, tenants, rate limits, serves the dashboard
+  Services/           Webhook Service, Job Service, Failure Simulator, Policy module
+  BuildingBlocks/     Shared contracts, messaging (outbox, inbox), security, observability
+  Web/                React dashboard and landing page
+tests/
+  UnitTests/  IntegrationTests/  PerformanceTests/
+infrastructure/       Compose files, Dockerfiles, Grafana dashboards
+scripts/              Setup, local start and stop, database checks, demo tour
+docs/                 Architecture, security, data model, testing, decision records
 ```
-
-Details, ports and reset steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
-### See it working (local only)
-
-After `start-local.sh`, open **http://localhost:5100**: the dashboard and the API, both through the Gateway.
-
-* **Guided demo:** *Try the demo* → *Run the demo*. It creates a 24-hour sandbox tenant, registers an endpoint, makes a Failure Simulator scenario answer 503 twice, sends an event, and shows the attempts live: retried with backoff, signed every time, accepted on the third try. The Simulator's own report confirms every signature was valid.
-* **Dashboard:** events, endpoints (signing secret shown once, rotation), deliveries with the attempt timeline, replay and cancel, jobs and workers, observability, Simulator scenarios.
-* **Gateway API explorer:** http://localhost:5100/scalar (API keys, sandbox, policy, audit log).
-* **Service API explorer:** http://localhost:5101/scalar (each service also has one: :5102, :5103). Every endpoint is listed; press *Test Request* to send real requests. The tenant header is pre-filled. Assets are served by the service itself, and Scalar's telemetry, AI and sharing features are switched off.
-* **Narrated terminal tour:** `bash scripts/demo/webhook-service-tour.sh` registers endpoints, sends an event, retries it with the same idempotency key, triggers a 409, a blocked metadata URL and a cross-tenant 404, and explains each step. Its webhooks go to a receiver on this machine and arrive signed within about 100 ms.
-* **Live graphs and traces:** with `--observability`, open Grafana at http://127.0.0.1:3000. The *RelayGrid — Delivery overview* dashboard shows attempt rates, latency, claim lag and messaging. *Explore → Tempo* shows one event as one trace from the API call through RabbitMQ to the delivery.
-* **Request file for your IDE:** [RelayGrid.WebhookService.http](src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.http) (VS Code REST Client, Visual Studio, Rider).
-
-The service explorers, tour and request file call a service directly with the development tenant header, which only works in Development. Clients and the dashboard go through the Gateway with an API key.
-
-## Tests
-
-596 .NET tests (400 unit, 196 integration) and 79 web tests pass as of 2026-12-08, and GitHub Actions runs them on every push. The integration tests run against real PostgreSQL, RabbitMQ and Redis containers, including end-to-end delivery to the real Failure Simulator over a socket. Docker must be running. Load tests run k6 in a container; see [docs/PERFORMANCE_RESULTS.md](docs/PERFORMANCE_RESULTS.md).
-
-```bash
-dotnet test
-```
-
-Results: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) · strategy: [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
-
-## Deployment
-
-Not deployed. Free-tier options and their limits (checked 2026-10-19) are in [docs/DEPLOYMENT_AND_COSTS.md](docs/DEPLOYMENT_AND_COSTS.md). No paid resources will be created without explicit approval.
 
 ## Documentation
 
-Start at [docs/README.md](docs/README.md). Contributors and AI agents: read [docs/SESSION_HANDOFF.md](docs/SESSION_HANDOFF.md) first.
+| Topic | Document |
+|---|---|
+| Design | [Architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [service catalog](docs/SERVICE_CATALOG.md), [decision records](docs/adr/) |
+| Security | [Security model](docs/SECURITY.md) |
+| Running it | [Deployment](docs/DEPLOYMENT.md), [troubleshooting](docs/TROUBLESHOOTING.md) |
+| Quality | [Testing strategy](docs/TESTING_STRATEGY.md), [test results](docs/TEST_RESULTS.md), [performance](docs/PERFORMANCE_RESULTS.md), [known limitations](docs/KNOWN_LIMITATIONS.md) |
+| Dashboard | [Design system](docs/DESIGN_SYSTEM.md), [web app](src/Web/README.md) |
+| History | [Changelog](docs/CHANGELOG.md) |
 
-## Known limitations
+## Author
 
-The per-feature status, including what is not built yet, is in [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md). Design-level limitations (no ordering guarantee, no owner accounts in the MVP, shared PostgreSQL failure domain) are listed in the architecture and security documents.
+Built by **Krushna Bajaj**. [LinkedIn](https://www.linkedin.com/in/krushna-bajaj/) · [GitHub](https://github.com/Krushnabajaj) · [krushnabajaj12@gmail.com](mailto:krushnabajaj12@gmail.com)
 
-## Licence
-
-[MIT](LICENSE).
+Released under the [MIT licence](LICENSE).

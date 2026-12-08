@@ -25,7 +25,7 @@ internal static class DatabaseConnection
         if (string.IsNullOrWhiteSpace(raw))
         {
             throw new InvalidOperationException(
-                $"ConnectionStrings:{Name} is not configured. Set it (or ConnectionStrings__{Name}) to a PostgreSQL connection string for role rg_policy; see docs/worklog/gateway.md.");
+                $"ConnectionStrings:{Name} is not configured. Set it (or ConnectionStrings__{Name}) to a PostgreSQL connection string for role rg_policy; see docs/DEPLOYMENT.md.");
         }
 
         var builder = new NpgsqlConnectionStringBuilder(raw);

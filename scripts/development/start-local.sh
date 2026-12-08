@@ -27,9 +27,9 @@ for arg in "$@"; do
 done
 
 echo "Starting infrastructure (PostgreSQL, RabbitMQ, Redis${profiles:+, observability})..."
-docker compose "${profiles[@]}" up -d --wait >/dev/null
+docker compose ${profiles[@]+"${profiles[@]}"} up -d --wait >/dev/null
 
-# name|project|url — only services that exist in this checkout are started.
+# name|project|url: only services that exist in this checkout are started.
 services=(
   "webhook-service|src/Services/WebhookService/RelayGrid.WebhookService|http://localhost:5101"
   "job-service|src/Services/JobProcessingService/RelayGrid.JobProcessingService|http://localhost:5102"
@@ -76,4 +76,4 @@ done
 echo
 echo "Open http://localhost:5100 : dashboard and API, through the Gateway (start with the guided demo)."
 echo "API explorers (Development): http://localhost:5100/scalar (Gateway), :5101/scalar, :5102/scalar, :5103/scalar"
-if [[ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]]; then echo "Telemetry: $OTEL_EXPORTER_OTLP_ENDPOINT  →  Grafana http://127.0.0.1:3000 (dashboard: RelayGrid — Delivery overview)"; fi
+if [[ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]]; then echo "Telemetry: $OTEL_EXPORTER_OTLP_ENDPOINT  →  Grafana http://127.0.0.1:3000 (dashboard: RelayGrid delivery overview)"; fi

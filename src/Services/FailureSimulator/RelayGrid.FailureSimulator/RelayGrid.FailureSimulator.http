@@ -1,6 +1,6 @@
 # RelayGrid Failure Simulator (APIForge): local walkthrough.
 # Run requests one by one in VS Code (REST Client extension), Visual Studio 2022+, or JetBrains Rider.
-# Prerequisites: docker compose up -d, migrate and run the simulator (docs/worklog/simulator.md). Everything stays on localhost.
+# Prerequisites: the local stack is running (bash scripts/development/start-local.sh).
 # Any UUID works as a tenant; change it to start with a clean, isolated tenant.
 
 @base = http://localhost:5103

@@ -1,4 +1,4 @@
-// The owner's logo artwork (docs/DESIGN_SYSTEM.md §9): the same image everywhere, only resized.
+// The RelayGrid logo artwork (docs/DESIGN_SYSTEM.md): the same image everywhere, only resized.
 // Never recolour, redraw or crop it. Fixed-height files for chrome, width-based files for the hero.
 
 export function NavLogo() {

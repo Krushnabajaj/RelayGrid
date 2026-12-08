@@ -7,7 +7,7 @@ export interface NavItem {
   end?: boolean;
 }
 
-// Only screens backed by a real API (DESIGN_SYSTEM §6). Policies (an admin API) is not built yet.
+// Only screens backed by a real API (DESIGN_SYSTEM §6).
 export const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: "Deliver",

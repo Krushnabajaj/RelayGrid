@@ -1,8 +1,6 @@
-import { useEffect } from "react";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import { Activity, ArrowRight, Cpu, FlaskConical, Info, Layers, ShieldCheck, Webhook, type LucideIcon } from "lucide-react";
 import { HeroLogo } from "../components/Logo";
-import { Pill, type Tone } from "../components/StatusPill";
 import { Notice } from "../components/States";
 import { ArchitectureDiagram } from "./ArchitectureDiagram";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -12,10 +10,8 @@ interface Capability {
   icon: LucideIcon;
   summary: string;
   points: string[];
-  status: { tone: Tone; label: string };
 }
 
-// Status mirrors docs/IMPLEMENTATION_STATUS.md. Update both together.
 const capabilities: Capability[] = [
   {
     name: "HookRelay",
@@ -26,7 +22,6 @@ const capabilities: Capability[] = [
       "Idempotency-Key: same request replays the original response, a different body gets 409",
       "Standard Webhooks signatures, retries with backoff and jitter, dead-lettering, replay and cancel",
     ],
-    status: { tone: "succeeded", label: "Built" },
   },
   {
     name: "TaskForge",
@@ -37,7 +32,6 @@ const capabilities: Capability[] = [
       "Leases with fencing tokens; a recovery sweep requeues expired leases",
       "Event-driven dispatch that lets an idle database sleep; graceful drain on shutdown",
     ],
-    status: { tone: "succeeded", label: "Built" },
   },
   {
     name: "Gatekeeper",
@@ -48,7 +42,6 @@ const capabilities: Capability[] = [
       "Redis token-bucket rate limits with standard RateLimit headers and an in-process fallback",
       "Sandbox tenants that may only deliver to the simulator; an audit log of key and policy changes",
     ],
-    status: { tone: "succeeded", label: "Built" },
   },
   {
     name: "APIForge",
@@ -59,7 +52,6 @@ const capabilities: Capability[] = [
       "Receiver-side Standard Webhooks verification and an expected-versus-actual report",
       "SSRF guard at connect time: private and metadata addresses are refused",
     ],
-    status: { tone: "succeeded", label: "Built" },
   },
   {
     name: "TracePilot",
@@ -70,8 +62,15 @@ const capabilities: Capability[] = [
       "Metrics and structured logs with correlation and tenant ids",
       "Dashboard views computed from RelayGrid's own records; Grafana, Tempo and Loki locally",
     ],
-    status: { tone: "succeeded", label: "Built" },
   },
+];
+
+// Each figure is proven by a test or a k6 run: docs/TEST_RESULTS.md and docs/PERFORMANCE_RESULTS.md.
+const stats: { value: string; label: string }[] = [
+  { value: "0 lost", label: "accepted events, with RabbitMQ down or a crash mid-publish" },
+  { value: "28 s → 63 ms", label: "relay lag after k6 exposed one-at-a-time broker confirms" },
+  { value: "8 → 1", label: "requests at once with one idempotency key create exactly 1 event" },
+  { value: "1 trace", label: "per event, from the API call through RabbitMQ to the webhook attempt" },
 ];
 
 const failures: [string, string][] = [
@@ -117,20 +116,12 @@ const choices: { title: string; body: string }[] = [
 
 export function Landing() {
   useDocumentTitle("");
-  const location = useLocation();
-
-  useEffect(() => {
-    if (location.hash) {
-      document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    }
-  }, [location.hash]);
-
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="site-section-inner hero-grid">
           <div>
-            <p className="label section-eyebrow">Webhook delivery · job processing · observability</p>
+            <p className="label section-eyebrow">Webhooks · Jobs · Observability</p>
             <h1 id="hero-title">Deliver webhooks reliably, even when the receiver fails.</h1>
             <p className="hero-lede">
               RelayGrid helps developers deliver, test and observe API integrations: durable acceptance, honest
@@ -146,8 +137,8 @@ export function Landing() {
             </div>
             <div className="status-banner">
               <Notice tone="neutral" icon={<Info size={16} strokeWidth={1.5} aria-hidden="true" />}>
-                Runs entirely on your machine. The demo creates a 24-hour sandbox, makes a receiver fail twice on purpose,
-                and shows RelayGrid retrying until the signed webhook is accepted.
+                The demo creates a 24-hour sandbox, makes a receiver fail twice on purpose, and shows RelayGrid retrying
+                until the signed webhook is accepted.
               </Notice>
             </div>
           </div>
@@ -155,6 +146,17 @@ export function Landing() {
             <HeroLogo />
           </div>
         </div>
+      </section>
+
+      <section className="stats-band" aria-label="RelayGrid in numbers">
+        <dl className="site-section-inner stats-grid">
+          {stats.map((st) => (
+            <div key={st.label} className="stat">
+              <dt>{st.label}</dt>
+              <dd>{st.value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="site-section" aria-labelledby="problem-title">
@@ -196,19 +198,16 @@ export function Landing() {
               Five modules, one signal path.
             </h2>
             <p className="section-lede">
-              Each module has a clear boundary. The status shown is the real status today, not a promise.
+              Each module has a clear boundary, its own tests and its own part of the dashboard.
             </p>
           </div>
-          <div className="grid-3">
-            {capabilities.map(({ name, icon: Icon, summary, points, status }) => (
+          <div className="grid-3 grid-5">
+            {capabilities.map(({ name, icon: Icon, summary, points }) => (
               <article key={name} className="card feature-card stack-sm">
                 <h3>
                   <Icon className="feature-icon" size={20} strokeWidth={1.5} aria-hidden="true" />
                   {name}
                 </h3>
-                <div>
-                  <Pill tone={status.tone}>{status.label}</Pill>
-                </div>
                 <p>{summary}</p>
                 <ul>
                   {points.map((p) => (
@@ -250,8 +249,8 @@ export function Landing() {
               Design choices you can check in the code.
             </h2>
             <p className="section-lede">
-              No benchmark claims yet: performance runs come in milestone M7 and will be published with their method.
-              What exists is listed here and backed by tests in the repository.
+              Each choice is backed by tests in the repository. Load tests with k6 found four bottlenecks; fixing them,
+              with tuned concurrency, cut the time to deliver 6,000 events from 116 s to 61 s on a laptop.
             </p>
           </div>
           <div className="grid-3">
@@ -273,24 +272,22 @@ export function Landing() {
               Run it on your machine.
             </h2>
             <p className="muted">
-              Prerequisites: Docker Desktop, .NET SDK 10.0.4xx, Node.js 20.16 or newer, and bash (Git Bash on
-              Windows). Everything stays local.
+              Prerequisites: Docker Desktop, .NET SDK 10, Node.js 20.16 or newer, and bash (Git Bash on Windows).
             </p>
             <ol className="steps">
-              <li>Generate a local .env and start PostgreSQL, RabbitMQ and Redis.</li>
-              <li>Apply the Webhook Service migrations, then start the service on port 5101.</li>
-              <li>Start the dashboard and open it. It proxies the API, so no CORS setup is needed.</li>
+              <li>Clone the repository and generate a local .env with fresh passwords.</li>
+              <li>Start everything with one script: PostgreSQL, RabbitMQ, Redis, migrations, the four services and the dashboard.</li>
+              <li>Open http://localhost:5100 and run the guided demo.</li>
             </ol>
           </div>
           <pre className="terminal" aria-label="Commands">
             <code>
-              <span className="comment"># 1. infrastructure</span>
-              {"\n"}bash scripts/setup/init-env.sh{"\n"}docker compose up -d{"\n\n"}
-              <span className="comment"># 2. Webhook Service</span>
-              {"\n"}set -a; . ./.env; set +a{"\n"}dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService -- migrate
-              {"\n"}dotnet run --project src/Services/WebhookService/RelayGrid.WebhookService{"\n\n"}
-              <span className="comment"># 3. dashboard (http://localhost:5180)</span>
-              {"\n"}cd src/Web && npm ci && npm run dev
+              <span className="comment"># 1. get the code</span>
+              {"\n"}git clone https://github.com/Krushnabajaj/RelayGrid.git{"\n"}cd RelayGrid{"\n\n"}
+              <span className="comment"># 2. start the stack</span>
+              {"\n"}bash scripts/setup/init-env.sh{"\n"}bash scripts/development/start-local.sh{"\n\n"}
+              <span className="comment"># 3. open the dashboard</span>
+              {"\n"}open http://localhost:5100
             </code>
           </pre>
         </div>

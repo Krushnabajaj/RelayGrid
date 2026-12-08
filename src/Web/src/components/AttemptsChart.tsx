@@ -162,7 +162,7 @@ export function AttemptsChart({ buckets, window }: { buckets: Bucket[]; window: 
                     <td data-label="Attempts" className="num mono">{b.attempts}</td>
                     <td data-label="Succeeded" className="num mono">{b.succeeded}</td>
                     <td data-label="Not succeeded" className="num mono">{b.failed}</td>
-                    <td data-label="p95 ms" className="num mono">{b.p95Ms ?? "—"}</td>
+                    <td data-label="p95 ms" className="num mono">{b.p95Ms ?? "-"}</td>
                   </tr>
                 ))}
             </tbody>

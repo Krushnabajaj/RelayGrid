@@ -18,7 +18,7 @@ internal sealed class DevTenantOpenApi : IOpenApiDocumentTransformer
     {
         document.Info.Description =
             "Local development API. Every /v1 call needs the X-RelayGrid-Dev-Tenant header (any UUID; each UUID is an isolated tenant). " +
-            "This header is a development-only shortcut that the Gateway's API keys replace in milestone M2. " +
+            "This header is a development-only shortcut; through the Gateway, the API key identifies the tenant. " +
             "POST /hooks/{scenarioId} is the receiver the Job Service calls; it ignores the tenant header.";
 
         document.Components ??= new OpenApiComponents();

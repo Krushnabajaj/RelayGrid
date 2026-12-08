@@ -41,7 +41,7 @@ interface DemoRun {
 }
 
 /**
- * The guided demo (M6): every step is a real API call through the Gateway, and the result is watched live. The
+ * The guided demo: every step is a real API call through the Gateway, and the result is watched live. The
  * receiver fails twice with 503, RelayGrid retries with backoff, and the third, still-signed attempt succeeds.
  */
 export function Demo() {
@@ -113,7 +113,7 @@ export function Demo() {
     <>
       <PageHeader
         title="Guided demo"
-        lede="Watch a webhook fail, retry with backoff, and recover, with every hop real: the Gateway, the Webhook Service, RabbitMQ, the Job Service and the Failure Simulator, all on this machine."
+        lede="Watch a webhook fail, retry with backoff, and recover, with every hop real: the Gateway, the Webhook Service, RabbitMQ, the Job Service and the Failure Simulator."
       />
 
       <section className="card stack" aria-labelledby="steps-title">

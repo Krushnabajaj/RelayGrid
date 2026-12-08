@@ -93,7 +93,7 @@ export function DeliveryDetail() {
           <dt>Replay generation</dt>
           <dd className="mono num">{delivery.replayGeneration}</dd>
           <dt>Last status</dt>
-          <dd className="mono">{delivery.lastStatusCode ?? "—"}</dd>
+          <dd className="mono">{delivery.lastStatusCode ?? "-"}</dd>
           {delivery.lastError && (
             <>
               <dt>Last error</dt>
@@ -113,7 +113,7 @@ export function DeliveryDetail() {
             <time dateTime={delivery.createdAt}>{formatDateTime(delivery.createdAt)}</time>
           </dd>
           <dt>Finished</dt>
-          <dd className="num">{delivery.completedAt ? <time dateTime={delivery.completedAt}>{formatDateTime(delivery.completedAt)}</time> : "—"}</dd>
+          <dd className="num">{delivery.completedAt ? <time dateTime={delivery.completedAt}>{formatDateTime(delivery.completedAt)}</time> : "-"}</dd>
         </dl>
       </section>
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation, Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { getReadiness } from "../api/health";
 import { queryKeys } from "../api/queryKeys";
 import type { HealthStatus } from "../api/types";
@@ -88,9 +88,6 @@ export function AppShell() {
         </nav>
         <div className="rail-footer">
           <ServiceHealth />
-          <p className="caption muted">
-            <Activity size={12} strokeWidth={1.5} aria-hidden="true" /> Local development build
-          </p>
         </div>
       </aside>
 

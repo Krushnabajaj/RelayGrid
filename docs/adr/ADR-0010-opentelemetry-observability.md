@@ -1,6 +1,6 @@
-# ADR-0010: OpenTelemetry everywhere; `grafana/otel-lgtm` locally, Grafana Cloud Free for the demo
+# ADR-0010: OpenTelemetry everywhere; `grafana/otel-lgtm` locally
 
-* **Status:** Accepted, 2026-10-20: implemented and verified (see IMPLEMENTATION_STATUS.md). Accepted under the owner's delegation ("do whatever you want… I need the complete project"); the owner may revisit it.
+* **Status:** Accepted (2026-10-20).
 * **Date:** 2026-10-19
 
 ## Context
@@ -8,18 +8,18 @@ Failures must be traceable from the original API request to every delivery attem
 
 ## Options considered
 1. Vendor SDKs (Application Insights, Datadog): lock-in, usually not free.
-2. **OpenTelemetry SDK + OTLP**, with a local all-in-one stack and a hosted free tier.
+2. **OpenTelemetry SDK and OTLP**, with a local all-in-one stack and any OTLP-compatible hosted backend.
 3. Logs only: cannot show cross-service latency or causal chains.
 
-Local stack candidates: `grafana/otel-lgtm` (Grafana + Tempo + Loki + Prometheus + collector, one container) vs. the .NET Aspire standalone dashboard (lighter, but not the same tooling as Grafana Cloud).
+Local stack candidates: `grafana/otel-lgtm` (Grafana, Tempo, Loki, Prometheus and a collector in one container) versus the standalone .NET Aspire dashboard (lighter, but not the same tooling as a hosted Grafana).
 
 ## Decision
-OpenTelemetry with OTLP. Locally `grafana/otel-lgtm` under a Compose profile `observability` (opt-in because of memory use). Demo: Grafana Cloud Free (10K series, 50 GB logs, 50 GB traces, 14-day retention, no card; verified 2026-10-19). Dashboards stored as JSON in `infrastructure/monitoring/` so they are reproducible.
+OpenTelemetry with OTLP. Locally, `grafana/otel-lgtm` runs under the Compose profile `observability` (opt-in because of its memory use). Services export only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, so pointing them at a hosted backend is a configuration change. Dashboards are stored as JSON in `infrastructure/monitoring/` so they are reproducible.
 
 ## Consequences
-* Trace context must be stored with outbox rows and jobs (ADR-0005), and retries use span links.
-* Metric cardinality must stay well under 10K series: no tenant id or delivery id as a metric label (those go on traces and logs).
-* The in-app Observability page uses RelayGrid's own records and links to traces; it works even when the telemetry backend is unavailable.
+* Trace context is stored with outbox rows and jobs ([ADR-0005](ADR-0005-outbox-inbox-at-least-once.md)), and retries use span links.
+* Metric cardinality stays low: no tenant id or delivery id as a metric label (those go on traces and logs).
+* The dashboard's Observability page uses RelayGrid's own records and links to traces, so it works even when the telemetry backend is unavailable.
 
 ## Verification
-E2E test asserts that one event produces a connected trace (API span → publish → consume → attempt) by querying the local Tempo API; cardinality check in CI.
+`DeliveryPipelineTests.One_event_is_one_trace_from_the_api_call_through_the_broker_to_the_delivery_attempt` captures spans in process and asserts that the API request, the publish, the consume, the delivery attempt and the result consumption share one trace id. Manually, one `POST /v1/events` appears in Tempo as a single trace across all four services.

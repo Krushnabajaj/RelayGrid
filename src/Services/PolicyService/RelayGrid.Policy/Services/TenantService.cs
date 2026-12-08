@@ -86,7 +86,7 @@ public sealed class TenantService(PolicyDbContext db, ApiKeyService keys, TimePr
     }
 
     /// <summary>
-    /// Deletes sandbox tenants whose expiry has passed, with their keys, policy, sessions (cascade) and audit rows
+    /// Deletes sandbox tenants whose expiry has passed, with their keys, policy (cascade) and audit rows
     /// (sandboxes have no audit retention, DATA_MODEL.md). Returns how many tenants were purged.
     /// </summary>
     public async Task<int> PurgeExpiredSandboxesAsync(CancellationToken ct)

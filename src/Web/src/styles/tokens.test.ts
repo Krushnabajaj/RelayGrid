@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { highlightJson } from "../components/JsonView";
 import { formatBytes, formatMs, formatRelative } from "../lib/format";
 
-// Guards the owner's rule: every colour, font family and radius comes from tokens.css, so switching design
+// Guards the design-system rule: every colour, font family and radius comes from tokens.css, so switching design
 // direction means replacing one file (docs/DESIGN_SYSTEM.md).
 const sources = import.meta.glob(["../**/*.{ts,tsx,css}", "!../**/*.test.*", "!./tokens.css"], {
   query: "?raw",

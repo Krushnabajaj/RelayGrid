@@ -125,9 +125,9 @@ function ReceivedRequests({ id }: { id: string }) {
                       <time dateTime={r.receivedAt}>{formatDateTime(r.receivedAt)}</time>
                     </td>
                     <td data-label="#" className="num mono">
-                      {r.sequence ?? "—"}
+                      {r.sequence ?? "-"}
                     </td>
-                    <td data-label="Webhook id">{r.webhookId ? <IdChip id={r.webhookId} label="webhook id" /> : "—"}</td>
+                    <td data-label="Webhook id">{r.webhookId ? <IdChip id={r.webhookId} label="webhook id" /> : "-"}</td>
                     <td data-label="Signature">
                       <SignaturePill valid={r.signatureValid} />
                     </td>
@@ -136,7 +136,7 @@ function ReceivedRequests({ id }: { id: string }) {
                       {r.respondedAfterMs !== null && <span className="muted"> · {r.respondedAfterMs} ms</span>}
                     </td>
                     <td data-label="Expected" className="mono">
-                      {r.expectedOutcome ?? "—"}
+                      {r.expectedOutcome ?? "-"}
                     </td>
                   </tr>
                 ))}

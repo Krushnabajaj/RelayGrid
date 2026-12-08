@@ -55,9 +55,9 @@ export function Architecture() {
           </p>
         </div>
 
-        <Notice tone="neutral" icon={<Info size={16} strokeWidth={1.5} aria-hidden="true" />} title="Status: proposed design, partly built">
-          The Webhook Service (endpoints, subscriptions, durable event acceptance, outbox relay) runs today. The Gateway,
-          Job Service and Simulator are being built. Everything runs locally; nothing is deployed.
+        <Notice tone="neutral" icon={<Info size={16} strokeWidth={1.5} aria-hidden="true" />} title="Status: built and tested">
+          All four services, the dashboard and the infrastructure below run today, covered by 596 .NET tests and 79 web
+          tests. One command starts the whole stack on your machine.
         </Notice>
 
         <ArchitectureDiagram />

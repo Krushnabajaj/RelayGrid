@@ -10,7 +10,7 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
 
 /** Local date and time to the second, e.g. "20 Oct 2026, 14:03:22". */
 export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? iso : dateTime.format(date);
 }

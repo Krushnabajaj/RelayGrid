@@ -43,7 +43,6 @@ public static class RouteScopes
             "event-types" when read && depth == 0 => new(Scopes.EventsRead),
             "simulator" when depth >= 1 => new(Scopes.EndpointsManage),
             "jobs" when read => new(Scopes.EventsRead),
-            "jobs" when post && depth == 1 && IsAction(last, ":cancel") => new(Scopes.DeliveriesReplay),
             "workers" when read => new(Scopes.EventsRead),
             _ => null,
         };

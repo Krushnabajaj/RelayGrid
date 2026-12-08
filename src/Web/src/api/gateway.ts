@@ -10,17 +10,6 @@ export interface SandboxResponse {
   policy: { rateLimitPerSec: number; burst: number; dailyEventQuota: number; maxPayloadBytes: number };
 }
 
-export interface TenantPolicy {
-  tenantId: string;
-  tenantKind: "sandbox" | "standard";
-  tenantExpiresAt: string | null;
-  rateLimitPerSec: number;
-  burst: number;
-  dailyEventQuota: number;
-  maxPayloadBytes: number;
-  allowedDestinations: "simulator_only" | "any_public";
-}
-
 export async function createSandbox(): Promise<Session> {
   const { data } = await request<SandboxResponse>("/v1/sandbox", { method: "POST", tenant: false });
   return {
@@ -33,6 +22,3 @@ export async function createSandbox(): Promise<Session> {
   };
 }
 
-export async function getPolicy(signal?: AbortSignal) {
-  return (await request<TenantPolicy>("/v1/policy", { signal })).data;
-}

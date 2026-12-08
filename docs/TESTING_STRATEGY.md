@@ -1,40 +1,41 @@
-# Testing Strategy
+# Testing strategy
 
-> **Status: PROPOSED (2026-10-19). No tests exist yet.** Results will be recorded in [TEST_RESULTS.md](TEST_RESULTS.md) (created when the first tests run). Coverage percentages are measured, never estimated.
+How RelayGrid is tested, and how to run the tests. Current results are in [TEST_RESULTS.md](TEST_RESULTS.md); load-test results are in [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md).
 
 ## Principles
 
-1. **Behaviour over coverage numbers.** Every acceptance criterion in [REQUIREMENTS.md](REQUIREMENTS.md) maps to at least one named test.
-2. **Real infrastructure for infrastructure behaviour.** Anything about SQL locking, transactions, RabbitMQ acks or Redis atomicity is tested against real containers (Testcontainers). Mocks are for pure units only.
-3. **Failure is a first-class test input.** Crashes, timeouts, duplicates and outages are induced deliberately.
-4. **Deterministic time and randomness.** Domain code takes `TimeProvider` and an injectable random source so backoff and lease expiry are testable without sleeping.
+1. **Behaviour over coverage numbers.** Tests are named after the behaviour they prove (`A_worker_that_lost_its_lease_cannot_overwrite_the_new_owner`), and every documented guarantee has at least one.
+2. **Real infrastructure for infrastructure behaviour.** Anything about SQL locking, transactions, RabbitMQ confirms and acknowledgements, or Redis atomicity runs against real containers (Testcontainers). There is no mocking library; the few seams that need replacing (a publisher that fails on demand, a DNS resolver that returns private addresses, a stub receiver) are small hand-written fakes.
+3. **Failure is a first-class test input.** Crashes, timeouts, duplicates, out-of-order messages and outages are induced deliberately.
+4. **Deterministic time and randomness.** Domain code takes `TimeProvider` and an injectable `Random`, so backoff and lease expiry are tested with a manual clock instead of sleeping.
 
-## Test pyramid
+## Test projects
 
-| Layer | Project (planned) | Tools | Examples | Needs Docker |
+| Layer | Project | Tools | What it covers | Needs Docker |
 |---|---|---|---|---|
-| Unit | `tests/UnitTests` | xUnit, NSubstitute (only where a seam is needed) | Delivery/job state machines (every valid and invalid transition), backoff + jitter bounds, outcome classification table, Standard Webhooks test vectors, SSRF IP classifier, token-bucket math, API key format/verify | No |
-| Integration | `tests/IntegrationTests` | xUnit, Testcontainers (PostgreSQL 18, RabbitMQ 4.x, Redis), `WebApplicationFactory` | Idempotent event acceptance; outbox → broker → inbox; `SKIP LOCKED` with concurrent workers; lease expiry + fencing; schema role isolation; Redis Lua bucket with two Gateway instances | Yes |
-| Contract | `tests/ContractTests` | xUnit + JSON schema snapshots (Verify) | Message schema compatibility for `delivery.*`; OpenAPI snapshot diff for public API | No |
-| Security | `tests/SecurityTests` | xUnit, WebApplicationFactory | Cross-tenant matrix (every route × foreign id → 404); missing/invalid/revoked key → 401; SSRF matrix incl. DNS rebinding via custom resolver; signature rejection; log capture contains no secrets; body size limits | Mostly |
-| Reliability | `tests/IntegrationTests/Reliability` | Testcontainers + process control | Kill worker mid-attempt → recovered; pause RabbitMQ container → events still accepted, outbox drains; PostgreSQL down → 503 then recovery; poison message → DLQ; duplicate message injection; graceful shutdown drains | Yes |
-| End-to-end | `tests/EndToEndTests` | Docker Compose + xUnit HTTP client; Playwright for UI later | Register endpoint → send event → simulator fails 3× → succeeds; dead-letter → replay → success; rate limit 429 | Yes |
-| Performance | `tests/PerformanceTests` | k6 | Event ingestion throughput and latency; delivery throughput with N workers; rate-limit accuracy | Yes |
-| Frontend | `src/Web/tests` | Vitest, Testing Library, Playwright, axe-core | Components' loading/empty/error states; keyboard navigation; accessibility scans | No / Yes for Playwright |
+| Unit | `tests/UnitTests` | xUnit v3 | Delivery state machine (every valid and invalid transition), derived event status, backoff and jitter bounds, outcome classification, Standard Webhooks test vectors, SSRF address ranges and URL policy, token-bucket maths, API key format, identity tokens, Simulator scenario behaviour, histogram buckets, and an architecture rule against disabling tenant filters | No |
+| Integration | `tests/IntegrationTests` | xUnit v3, Testcontainers (PostgreSQL 18.6, RabbitMQ 4.3.6, Redis 8.2.2), `WebApplicationFactory` | Every API through real HTTP: idempotent event acceptance, cross-tenant 404s, body limits, schema ownership per role, outbox relay and inbox, concurrent `SKIP LOCKED` claims, fencing, lease recovery, Gateway authentication, scopes, rate limits across two Gateway instances, the Redis-down fallback, sandboxes, and audit | Yes |
+| End to end | `tests/IntegrationTests/EndToEnd` | The real Webhook Service, Job Service and Simulator hosts, a real broker and a real socket | Retry then success with valid signatures; dead-letter then replay; non-retryable failure; timeout; DNS-rebinding block; cancel; drain on shutdown; one event is one trace; no secrets in logs; a burst delivered exactly once each | Yes |
+| Frontend | `src/Web` (`*.test.ts(x)`) | Vitest, Testing Library, jsdom | Pages' loading, empty and error states; forms and validation; the guided demo; the API client (auth header, 401 and 429 handling); a rule that no file outside `tokens.css` uses a literal colour, font or radius | No |
+| Performance | `tests/PerformanceTests` | k6 (`grafana/k6:1.3.0` container), SQL | Event acceptance latency and throughput, and where delivery time goes (`stage-lag.sql`) | Yes |
 
-## Test data
+## Test data and isolation
 
-* Each integration test class gets a fresh schema set (or database) in a shared container to keep tests isolated and fast.
-* Builders (`EventBuilder`, `EndpointBuilder`) instead of shared fixtures with hidden state.
-* Demo seed data lives in `scripts/demo/` and is flagged `is_sample`.
+* One PostgreSQL container per test run, initialised with the real `scripts/database/bootstrap.sql`, and migrations applied as each service's own role, exactly as locally.
+* Tests isolate themselves with a fresh tenant id rather than resetting data. Tests that need a private world (their own outbox relay, job store or broker virtual host) create a private database or vhost.
+* Every integration-test client calls with a signed identity token, as the Gateway would.
 
-## Commands (verified 2026-10-20)
+## Commands
 
-Tests run on **Microsoft Testing Platform** (opted in via `global.json`), which xunit.v3 4.x requires on the .NET 10 SDK. Docker must be running for integration tests.
+Tests run on **Microsoft Testing Platform** (opted in through `global.json`). Docker must be running for the integration tests.
+
+All .NET tests:
 
 ```bash
 dotnet test
 ```
+
+One project:
 
 ```bash
 dotnet test --project tests/UnitTests
@@ -44,27 +45,33 @@ dotnet test --project tests/UnitTests
 dotnet test --project tests/IntegrationTests
 ```
 
-Performance (k6 runs in a pinned container, so nothing needs installing; usage reporting is switched off). Start the stack with `bash scripts/development/start-local.sh --observability` first:
+Dashboard tests and typecheck:
+
+```bash
+cd src/Web && npm ci && npm run typecheck && npm test
+```
+
+Load test (k6 runs in a pinned container with usage reporting switched off). Start the stack with `bash scripts/development/start-local.sh --observability` first:
 
 ```bash
 docker run --rm -i -e K6_NO_USAGE_REPORT=true -e BASE=http://host.docker.internal:5101 -e RATE=100 -e DURATION=60s grafana/k6:1.3.0 run - < tests/PerformanceTests/ingest.js
 ```
 
-Then find the slow stage with `tests/PerformanceTests/stage-lag.sql`. Results: PERFORMANCE_RESULTS.md.
+Then find the slow stage with `tests/PerformanceTests/stage-lag.sql`.
 
-## CI (GitHub Actions, planned)
+## Continuous integration
 
-| Job | Trigger | Runs |
-|---|---|---|
-| `build-test` | push, PR | restore, build (warnings as errors), unit, contract, integration and security tests (ubuntu runners include Docker, so Testcontainers works) |
-| `web` | push, PR | `npm ci`, typecheck, lint, Vitest, build |
-| `e2e` | PR to main, nightly | Compose up, E2E suite, Playwright smoke |
-| `security` | push, weekly | `dotnet list package --vulnerable`, `npm audit`, gitleaks, CodeQL |
-| `perf` | manual | k6 against Compose; results attached as artifact, summarised in PERFORMANCE_RESULTS.md |
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and on every pull request:
 
-## Local prerequisites
+| Job | Steps |
+|---|---|
+| Build and test (.NET) | Restore, build in Release with warnings as errors, all unit and integration tests (Ubuntu runners include Docker, so Testcontainers works), and a check that fails on any vulnerable NuGet package |
+| Build and test (dashboard) | Node 22: `npm ci`, typecheck, Vitest, production build |
 
-* Docker Desktop **running** (it was installed but not running on 2026-10-19).
-* .NET SDK 10.0.4xx (installed: 10.0.402).
-* Node.js 24 LTS (installed: 20.16, which is end-of-life and below Vite 8's minimum of 20.19).
-* k6: not needed locally; the pinned `grafana/k6:1.3.0` image is used.
+Load tests are run by hand; they are not part of CI.
+
+## Not covered
+
+* Browser-level tests (Playwright) and automated accessibility scans (axe-core).
+* Message schema snapshot tests and OpenAPI diffing.
+* Load through the Gateway, and long-running soak tests.

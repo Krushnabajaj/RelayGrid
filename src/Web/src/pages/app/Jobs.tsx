@@ -16,7 +16,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 const JOBS_PAGE_SIZE = 25;
 
 export function formatWait(seconds: number | null): string {
-  if (seconds === null) return "—";
+  if (seconds === null) return "-";
   if (seconds < 60) return `${Math.round(seconds)} s`;
   if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
   return `${(seconds / 3600).toFixed(1)} h`;
@@ -50,14 +50,20 @@ function QueueBacklog() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} title="Can't read the Job Service queue" />
       ) : (
-        <div className="kpi-grid">
-          <Tile label="Due now" value={query.data.dueNow} />
-          <Tile label="Waiting for retry" value={query.data.waitingForRetry} />
-          <Tile label="Running" value={query.data.running} />
-          <Tile label="Oldest due wait" value={formatWait(query.data.oldestDueWaitSeconds)} />
-          <Tile label="Succeeded · 24 h" value={query.data.succeededLast24h} />
-          <Tile label="Failed · 24 h" value={query.data.failedLast24h} />
-          <Tile label="Dead-lettered · 24 h" value={query.data.deadLetteredLast24h} />
+        <div className="stack-sm">
+          <h3 className="label">Now</h3>
+          <div className="kpi-grid cols-4">
+            <Tile label="Due now" value={query.data.dueNow} />
+            <Tile label="Waiting for retry" value={query.data.waitingForRetry} />
+            <Tile label="Running" value={query.data.running} />
+            <Tile label="Oldest due wait" value={formatWait(query.data.oldestDueWaitSeconds)} />
+          </div>
+          <h3 className="label mt-2">Last 24 hours</h3>
+          <div className="kpi-grid cols-3">
+            <Tile label="Succeeded" value={query.data.succeededLast24h} />
+            <Tile label="Failed" value={query.data.failedLast24h} />
+            <Tile label="Dead-lettered" value={query.data.deadLetteredLast24h} />
+          </div>
         </div>
       )}
     </section>

@@ -67,7 +67,7 @@ describe("Jobs", () => {
   });
 
   it("formats queue wait times", () => {
-    expect(formatWait(null)).toBe("—");
+    expect(formatWait(null)).toBe("-");
     expect(formatWait(12.4)).toBe("12 s");
     expect(formatWait(600)).toBe("10 min");
     expect(formatWait(5400)).toBe("1.5 h");

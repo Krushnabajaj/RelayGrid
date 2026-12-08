@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Plus, Send } from "lucide-react";
+import { Clock, Plus } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { countEndpoints } from "../../api/endpoints";
 import { listEvents } from "../../api/events";
@@ -51,14 +51,8 @@ export function Overview() {
         title="Overview"
         lede={
           <>
-            Computed by the services from stored events, deliveries and attempts for tenant <code>{tenant}</code>.
-            Nothing here is sampled or simulated.
+            Computed from the stored events, deliveries and attempts for tenant <code>{tenant}</code>.
           </>
-        }
-        actions={
-          <Link to="/app/events/send" className="btn btn-primary">
-            <Send size={16} strokeWidth={1.5} aria-hidden="true" /> Send test event
-          </Link>
         }
       />
 
@@ -158,7 +152,7 @@ export function Overview() {
             ) : queue.isError ? (
               <ErrorState error={queue.error} onRetry={() => void queue.refetch()} title="Can't reach the Job Service" />
             ) : (
-              <dl className="kv">
+              <dl className="kv kv-inline">
                 <dt>Due now</dt>
                 <dd className="num mono">{queue.data.dueNow}</dd>
                 <dt>Waiting for retry</dt>
@@ -276,7 +270,7 @@ export function FailingEndpoints({ rows }: { rows: { endpointId: string; url: st
                 {r.failedAttempts.toLocaleString()}
               </td>
               <td data-label="Last status" className="num mono">
-                {r.lastStatusCode ?? "—"}
+                {r.lastStatusCode ?? "-"}
               </td>
               <td data-label="Deliveries">
                 <Link to={`/app/deliveries?endpointId=${r.endpointId}&state=failed,dead_lettered,retrying`} className="caption">

@@ -1,24 +1,25 @@
 # ADR-0009: Public demo uses ephemeral sandbox tenants limited to Simulator destinations
 
-* **Status:** Accepted, 2026-10-20: implemented and verified (see IMPLEMENTATION_STATUS.md). Accepted under the owner's delegation ("do whatever you want… I need the complete project"); the owner may revisit it.
+* **Status:** Accepted (2026-10-20).
 * **Date:** 2026-10-19
 
 ## Context
-Recruiters and developers should try RelayGrid without creating an account. A public service that sends HTTP requests to user-supplied URLs is an SSRF and abuse risk. Full user accounts (sign-up, password reset, teams) add weeks of non-differentiating work.
+Visitors should be able to try RelayGrid without creating an account. A public service that sends HTTP requests to user-supplied URLs is an SSRF and abuse risk. Full user accounts (sign-up, password reset, teams) add a lot of work that does not show anything about webhook delivery.
 
 ## Options considered
-1. **Ephemeral sandbox tenants.** "Try the demo" creates a tenant that expires after 24 h, plus a session token (8 h) and an API key scoped to it. Destinations limited to the Simulator; strict quotas; daily cleanup.
-2. Email/password accounts (ASP.NET Core Identity): real auth, but password storage, verification email (needs a mail provider) and abuse handling.
-3. GitHub OAuth sign-in: no passwords; requires an OAuth app; still needs abuse limits; forces visitors to sign in.
-4. Read-only demo with pre-recorded data: safe, but not interactive, and risks looking fake.
+1. **Ephemeral sandbox tenants.** "Start a sandbox" creates a tenant that expires after 24 h and an API key scoped to it. Destinations are limited to the Simulator; strict quotas; regular cleanup.
+2. Email and password accounts (ASP.NET Core Identity): real authentication, but password storage, verification email (a mail provider) and abuse handling.
+3. GitHub OAuth sign-in: no passwords, but needs an OAuth app and abuse limits, and forces visitors to sign in.
+4. A read-only demo with pre-recorded data: safe, but not interactive, and at risk of looking fake.
 
-## Decision (proposed)
-Option 1 for the MVP. Owner sign-in (option 3) moves to the roadmap after the MVP.
+## Decision
+Option 1. Permanent accounts are not built.
 
 ## Consequences
-* Sandbox session token held in browser `sessionStorage` (not a cookie) to avoid cross-site cookie problems between the Pages domain and the API domain. XSS would expose an ephemeral sandbox only; strict CSP mitigates. Revisit if same-origin proxying through Cloudflare is adopted.
-* Per-IP creation limit for sandboxes (for example 5/hour) to bound abuse.
-* Self-hosted/local mode allows public HTTPS destinations through the SSRF guard.
+* The dashboard keeps the sandbox's API key in `sessionStorage`, sent only to its own origin. The Gateway serves the dashboard and the API from one origin, so no cookies or CORS are involved. A shorter-lived browser session token was designed but is not built.
+* Sandbox creation is limited per client address (5 an hour by default).
+* Sandbox tenants get low limits: 2 requests a second, a burst of 20, 500 events a day, 64 KB payloads.
+* Standard tenants may deliver to any public HTTPS destination that passes the SSRF guard.
 
 ## Verification
-Tests: sandbox cannot register a non-Simulator URL; sandbox expires and is purged; tenant A's sandbox cannot see tenant B's data; sandbox creation is rate-limited per IP.
+`SandboxTests`: a sandbox is created without an account and gets a tenant, key and expiry; it can only register Simulator destinations, while standard tenants are not limited; creation is limited per client address; expired sandboxes stop working and are purged with their keys and audit rows, while live sandboxes and standard tenants are left alone. Cross-tenant 404 tests cover isolation between sandboxes.

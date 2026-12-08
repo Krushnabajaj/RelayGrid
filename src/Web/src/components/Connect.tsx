@@ -46,7 +46,7 @@ export function Connect({
   }
 
   return (
-    <section className="card stack connect" aria-labelledby={headingId}>
+    <section className={`card stack connect${level === 1 ? " connect-page" : ""}`} aria-labelledby={headingId}>
       <div>
         {level === 1 ? (
           <h1 id={headingId} className="page-title">

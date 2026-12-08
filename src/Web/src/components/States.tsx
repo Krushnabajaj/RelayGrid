@@ -14,8 +14,10 @@ export function LoadingState({ label = "Loading" }: { label?: string }) {
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="state">
-      <Inbox size={20} strokeWidth={1.5} aria-hidden="true" />
-      <h2>{title}</h2>
+      <h2 className="state-title">
+        <Inbox size={16} strokeWidth={1.5} aria-hidden="true" />
+        {title}
+      </h2>
       {children && <p>{children}</p>}
       {action}
     </div>
@@ -27,8 +29,10 @@ export function ErrorState({ error, onRetry, title }: { error: unknown; onRetry?
   const Icon = unreachable ? PlugZap : AlertTriangle;
   return (
     <div className="state" role="alert">
-      <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
-      <h2>{title ?? (unreachable ? "Can't reach the Webhook Service" : "Something went wrong")}</h2>
+      <h2 className="state-title">
+        <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+        {title ?? (unreachable ? "Can't reach the Webhook Service" : "Something went wrong")}
+      </h2>
       <p>{errorMessage(error)}</p>
       {onRetry && (
         <button type="button" className="btn btn-secondary" onClick={onRetry}>

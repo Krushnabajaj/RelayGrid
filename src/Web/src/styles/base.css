@@ -45,10 +45,13 @@ h3,
 h4 {
   margin: 0;
   font-weight: 600;
+  text-wrap: balance;
 }
 
 p {
   margin: 0;
+  /* Balance wrapped lines so a paragraph never ends on one stranded word. */
+  text-wrap: pretty;
 }
 
 code,
@@ -306,8 +309,44 @@ samp {
 
 .grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
+}
+
+/* Five cards: three across, then two wider ones, so no card sits alone on a row. */
+.grid-3.grid-5 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.grid-3.grid-5 > * {
+  grid-column: span 2;
+}
+
+.grid-3.grid-5 > :nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+@media (max-width: 900px) {
+  .grid-3,
+  .grid-3.grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid-3.grid-5 > *,
+  .grid-3.grid-5 > :nth-child(n + 4) {
+    grid-column: auto;
+  }
+
+  .grid-3.grid-5 > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .grid-3,
+  .grid-3.grid-5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .page-header {
@@ -323,7 +362,6 @@ samp {
   color: var(--muted);
   font-size: var(--fs-ui);
   line-height: var(--lh-ui);
-  max-width: 68ch;
 }
 
 .breadcrumb {
@@ -349,6 +387,21 @@ samp {
 
 .kv dt {
   color: var(--muted);
+}
+
+/* A few headline numbers in one row (label above value) rather than a narrow list. */
+.kv.kv-inline {
+  grid-template-columns: none;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-5);
+}
+
+.kv.kv-inline dd {
+  font-size: var(--fs-section);
+  line-height: var(--lh-section);
+  color: var(--text);
 }
 
 .kv dd {
@@ -562,8 +615,7 @@ samp {
   min-width: 0;
 }
 
-.field label,
-.field .field-label {
+.field label {
   font-size: var(--fs-ui);
   font-weight: 600;
 }
@@ -693,35 +745,39 @@ samp {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-7) var(--space-5);
-  border: var(--hairline) dashed var(--border);
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: var(--hairline) solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
 
-.state > svg {
-  color: var(--muted);
+.state .btn {
+  margin-top: var(--space-2);
 }
 
 .state h2,
 .state h3 {
-  font-size: var(--fs-section);
-  line-height: var(--lh-section);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 600;
+}
+
+.state-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.state-title > svg {
+  flex: none;
+  color: var(--muted);
 }
 
 .state p {
   color: var(--muted);
   font-size: var(--fs-ui);
   line-height: var(--lh-ui);
-  max-width: 60ch;
-}
-
-.skeleton {
-  display: block;
-  height: 14px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
 }
 
 .spinner {
@@ -829,13 +885,6 @@ hr.rule {
 }
 .mt-2 {
   margin-top: var(--space-2);
-}
-.mt-4 {
-  margin-top: var(--space-4);
-}
-
-.contents {
-  display: contents;
 }
 
 .min-w-0 {

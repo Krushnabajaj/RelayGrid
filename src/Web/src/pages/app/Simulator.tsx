@@ -157,7 +157,7 @@ function CreateScenario({ onCreated }: { onCreated: (scenario: Scenario) => void
         <FlaskConical size={16} strokeWidth={1.5} aria-hidden="true" /> New scenario
       </h2>
       <form className="stack" onSubmit={onSubmit} noValidate>
-        <div className="stack">
+        <div className="form-grid">
           <Field label="Name" errors={errorsFor("name")}>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
           </Field>

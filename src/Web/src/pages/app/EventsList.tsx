@@ -1,7 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Send } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { listEvents } from "../../api/events";
 import { queryKeys } from "../../api/queryKeys";
@@ -54,11 +53,6 @@ export function EventsList() {
       <PageHeader
         title="Events"
         lede="Every event this tenant sent, newest first. Events are immutable once accepted."
-        actions={
-          <Link to="/app/events/send" className="btn btn-primary">
-            <Send size={16} strokeWidth={1.5} aria-hidden="true" /> Send test event
-          </Link>
-        }
       />
 
       <form className="inline-form card" onSubmit={applyFilter} role="search" aria-label="Filter events">

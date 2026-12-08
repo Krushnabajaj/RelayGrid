@@ -152,13 +152,13 @@ function EventView({ event, onRefresh, refreshing }: { event: EventDetailData; o
                       {d.attemptCount}
                     </td>
                     <td data-label="Last status" className="num mono">
-                      {d.lastStatusCode ?? "—"}
+                      {d.lastStatusCode ?? "-"}
                     </td>
                     <td data-label="Created" className="num">
                       <time dateTime={d.createdAt}>{formatDateTime(d.createdAt)}</time>
                     </td>
                     <td data-label="Completed" className="num">
-                      {d.completedAt ? <time dateTime={d.completedAt}>{formatDateTime(d.completedAt)}</time> : "—"}
+                      {d.completedAt ? <time dateTime={d.completedAt}>{formatDateTime(d.completedAt)}</time> : "-"}
                     </td>
                   </tr>
                 ))}

@@ -163,7 +163,7 @@ export function DeliveriesList() {
                 {query.data.data.map((d) => (
                   <tr key={d.id}>
                     <td data-label="Delivery" className="min-w-0">
-                      <Link to={`/app/deliveries/${d.id}`} className="mono caption">
+                      <Link to={`/app/deliveries/${d.id}`} className="mono caption cell-url cell-id" title={d.id}>
                         {d.id}
                       </Link>
                     </td>
@@ -184,7 +184,7 @@ export function DeliveriesList() {
                       {d.attemptCount}
                     </td>
                     <td data-label="Last status" className="num mono">
-                      {d.lastStatusCode ?? "—"}
+                      {d.lastStatusCode ?? "-"}
                     </td>
                     <td data-label="Next / finished" className="num">
                       {d.completedAt ? (

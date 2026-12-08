@@ -1,4 +1,4 @@
-# The services as containers (M7 "local deployment"). Use instead of scripts/development/start-local.sh:
+# The services as containers. Use instead of scripts/development/start-local.sh:
 #   docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app up -d --build
 # Runs in the Development environment (dev tenant header and API explorer enabled): a local demo, not production.
 # With telemetry: add --profile observability and OTEL_EXPORTER_OTLP_ENDPOINT=http://observability:4317 (in the shell or .env).

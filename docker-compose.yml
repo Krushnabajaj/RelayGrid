@@ -1,4 +1,4 @@
-# Local infrastructure for RelayGrid. Application services are added in M1/M2.
+# Local infrastructure for RelayGrid: PostgreSQL, RabbitMQ, Redis and, with the observability profile, Grafana.
 # First run:  bash scripts/setup/init-env.sh  &&  docker compose up -d
 # All ports bind to 127.0.0.1 only.
 name: relaygrid

@@ -15,7 +15,7 @@ public sealed class EndpointUrlPolicyOptions
 /// <summary>
 /// Validates endpoint URLs when they are registered, so users get clear feedback early.
 /// It inspects the URL only and does not resolve DNS: a public hostname that resolves to a private
-/// address is caught by the connect-time guard in the delivery client (SECURITY.md §5, M3).
+/// address is caught by the connect-time guard in the delivery client (SECURITY.md §5).
 /// </summary>
 public sealed class EndpointUrlPolicy(EndpointUrlPolicyOptions options)
 {

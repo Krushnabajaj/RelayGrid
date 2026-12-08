@@ -20,7 +20,6 @@ public sealed class PolicyDbContext(DbContextOptions<PolicyDbContext> options) :
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
 
-    public DbSet<SandboxSession> SandboxSessions => Set<SandboxSession>();
 
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options
@@ -42,7 +41,6 @@ public sealed class PolicyDbContext(DbContextOptions<PolicyDbContext> options) :
             t.HasIndex(x => x.ExpiresAt).HasFilter("kind = 'sandbox'");
             t.HasMany<ApiKey>().WithOne().HasForeignKey(k => k.TenantId).OnDelete(DeleteBehavior.Cascade);
             t.HasOne<TenantPolicy>().WithOne().HasForeignKey<TenantPolicy>(p => p.TenantId).OnDelete(DeleteBehavior.Cascade);
-            t.HasMany<SandboxSession>().WithOne().HasForeignKey(s => s.TenantId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ApiKey>(k =>
@@ -78,14 +76,6 @@ public sealed class PolicyDbContext(DbContextOptions<PolicyDbContext> options) :
             a.Property(x => x.Details).HasColumnType("jsonb");
             // Ids are UUIDv7 (time-ordered), so (tenant_id, id) serves "newest first" pages.
             a.HasIndex(x => new { x.TenantId, x.Id });
-        });
-
-        modelBuilder.Entity<SandboxSession>(s =>
-        {
-            s.ToTable("sandbox_sessions");
-            s.HasKey(x => x.Id);
-            s.Property(x => x.Id).ValueGeneratedNever();
-            s.HasIndex(x => x.TokenHash).IsUnique();
         });
     }
 }

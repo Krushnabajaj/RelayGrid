@@ -69,6 +69,4 @@ public sealed class Scenario
             ExpiresAt = now + Lifetime,
         };
     }
-
-    public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;
 }

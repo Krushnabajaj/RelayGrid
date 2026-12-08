@@ -147,42 +147,6 @@ namespace RelayGrid.Policy.Infrastructure.Migrations
                     b.ToTable("audit_log", "policy");
                 });
 
-            modelBuilder.Entity("RelayGrid.Policy.Domain.SandboxSession", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.Property<byte[]>("TokenHash")
-                        .IsRequired()
-                        .HasColumnType("bytea")
-                        .HasColumnName("token_hash");
-
-                    b.HasKey("Id")
-                        .HasName("pk_sandbox_sessions");
-
-                    b.HasIndex("TenantId")
-                        .HasDatabaseName("ix_sandbox_sessions_tenant_id");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("ix_sandbox_sessions_token_hash");
-
-                    b.ToTable("sandbox_sessions", "policy");
-                });
-
             modelBuilder.Entity("RelayGrid.Policy.Domain.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -272,16 +236,6 @@ namespace RelayGrid.Policy.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_api_keys_tenants_tenant_id");
-                });
-
-            modelBuilder.Entity("RelayGrid.Policy.Domain.SandboxSession", b =>
-                {
-                    b.HasOne("RelayGrid.Policy.Domain.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_sandbox_sessions_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("RelayGrid.Policy.Domain.TenantPolicy", b =>

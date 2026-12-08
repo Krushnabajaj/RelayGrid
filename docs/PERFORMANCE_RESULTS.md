@@ -1,13 +1,15 @@
-# Performance Results
+# Performance results
 
 Measured on **2026-10-20** with k6 against the local stack. Every number below comes from a k6 summary or from SQL over timestamps RelayGrid stores. Nothing is estimated. These are laptop numbers for finding bottlenecks, not capacity promises.
+
+**Summary:** the runs found four bottlenecks that functional tests could not. Fixing them, and raising the per-endpoint concurrency limit for the test, cut the time to deliver 6,000 events (100 events/s for 60 s, one endpoint) from **116 s to 61 s**: delivery kept pace with acceptance (runs 1 and 7 below). With the default settings the pipeline keeps pace at 50 events/s (run 8).
 
 ## Setup
 
 | | |
 |---|---|
-| Machine | Intel Core i5-1135G7 (4 cores / 8 threads), 15.8 GB RAM, Windows 11 |
-| Docker | Docker Desktop 29.8.2; VM with 8 CPUs, 7.6 GB. It runs PostgreSQL 18.6, RabbitMQ 4.3.6, Redis 8.2.2, Grafana LGTM 0.37.0 and k6 |
+| Machine | A laptop with an Intel Core i5-1135G7 (4 cores / 8 threads) and 16 GB RAM |
+| Docker | Docker 29.8; VM with 8 CPUs, 7.6 GB. It runs PostgreSQL 18.6, RabbitMQ 4.3.6, Redis 8.2.2, Grafana LGTM 0.37.0 and k6 |
 | Services | Webhook Service and Job Service on the host via `scripts/development/start-local.sh --observability`: **Debug build**, Development environment, console logging at Information, OpenTelemetry export on |
 | Load | `tests/PerformanceTests/ingest.js` on `grafana/k6:1.3.0`, constant arrival rate, one tenant, **one endpoint** subscribed to every event |
 | Receiver | The Job Service's own `/health/live`, which answers a POST with 200 in about 1 ms, so the numbers measure RelayGrid rather than a network |
@@ -22,7 +24,7 @@ bash scripts/development/start-local.sh --observability
 docker run --rm -i -e K6_NO_USAGE_REPORT=true -e BASE=http://host.docker.internal:5101 -e RATE=100 -e DURATION=60s grafana/k6:1.3.0 run - < tests/PerformanceTests/ingest.js
 ```
 
-At the end, k6 prints the tenant and how long the pipeline took to deliver everything. To see where the time went, run [stage-lag.sql](../tests/PerformanceTests/stage-lag.sql) for that tenant. Live graphs are at http://127.0.0.1:3000 (dashboard *RelayGrid — Delivery overview*).
+At the end, k6 prints the tenant and how long the pipeline took to deliver everything. To see where the time went, run [stage-lag.sql](../tests/PerformanceTests/stage-lag.sql) for that tenant. Live graphs are at http://127.0.0.1:3000 (dashboard *RelayGrid delivery overview*).
 
 ## Results
 
@@ -55,5 +57,5 @@ Two regression tests guard the changes: `RabbitMqPublisherTests` (order preserve
 
 * Many endpoints, slow or failing receivers (retries, backoff), and more than one Job Service instance.
 * Release builds, or the services running as containers (`infrastructure/compose/app.yml`).
-* The Gateway path (API keys, Redis rate limits). It is on an unmerged branch.
+* The Gateway path (API keys, Redis rate limits). These runs sent events straight to the Webhook Service.
 * Long runs (memory, connection churn) and recovery from a broker or database restart under load.

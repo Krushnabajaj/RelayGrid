@@ -23,7 +23,7 @@ export function Observability() {
     <>
       <PageHeader
         title="Observability"
-        lede="Delivery attempts, outcomes and latency from RelayGrid's own records (superseded attempts excluded). Distributed traces arrive with OpenTelemetry in M4."
+        lede="Delivery attempts, outcomes and latency from RelayGrid's own records (superseded attempts excluded). Traces, metrics and logs go to Grafana when the stack runs with --observability."
       />
       <div className="toolbar">
         <Segmented label="Time window" value={window} options={STATS_WINDOWS} onChange={setWindow} format={(w) => windowLabel[w]} />
@@ -64,7 +64,7 @@ export function Observability() {
             <h2 id="latency-title" className="section-title card-header">
               Attempt latency
             </h2>
-            <dl className="kv">
+            <dl className="kv kv-inline">
               <dt>p50</dt>
               <dd className="mono num">{formatLatency(s!.attemptLatencyMs.p50)}</dd>
               <dt>p95</dt>

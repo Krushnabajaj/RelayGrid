@@ -2,7 +2,6 @@
 # Verifies ADR-0003 against the running compose postgres: each service role can use its own
 # schema and is refused access to every other service's schema, to public, and to CREATE SCHEMA.
 # Exit code 0 = all checks passed. Temporary probe tables are dropped afterwards.
-# This is an M0 smoke check; M1 replaces it with a Testcontainers integration test.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
@@ -10,19 +9,22 @@ set -a
 . ./.env
 set +a
 
-declare -A PW=(
-  [policy]="$RG_POLICY_DB_PASSWORD"
-  [webhooks]="$RG_WEBHOOKS_DB_PASSWORD"
-  [jobs]="$RG_JOBS_DB_PASSWORD"
-  [simulator]="$RG_SIMULATOR_DB_PASSWORD"
-)
+# Plain function rather than an associative array, so it also runs on macOS's bash 3.2.
+pw() {
+  case "$1" in
+    policy) echo "$RG_POLICY_DB_PASSWORD" ;;
+    webhooks) echo "$RG_WEBHOOKS_DB_PASSWORD" ;;
+    jobs) echo "$RG_JOBS_DB_PASSWORD" ;;
+    simulator) echo "$RG_SIMULATOR_DB_PASSWORD" ;;
+  esac
+}
 schemas=(policy webhooks jobs simulator)
 pass=0
 fail=0
 
 # run <service> <sql>: connects over TCP as rg_<service> with that role's password
 run() {
-  docker compose exec -T -e PGPASSWORD="${PW[$1]}" postgres \
+  docker compose exec -T -e PGPASSWORD="$(pw "$1")" postgres \
     psql -h 127.0.0.1 -U "rg_$1" -d "${POSTGRES_DB:-relaygrid}" -v ON_ERROR_STOP=1 -qtAX -c "$2" 2>&1
 }
 
