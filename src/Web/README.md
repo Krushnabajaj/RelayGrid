@@ -28,7 +28,7 @@ the browser stays on one origin and nothing needs CORS.
 | `npm run typecheck` | `tsc -b` only |
 | `npm run preview` | Serves `dist/` on port 5181 with the same proxy |
 
-Node.js 20.16 or newer is required.
+Node.js 22.12 or newer is required.
 
 ## Signing in
 
@@ -64,7 +64,7 @@ All versions are pinned exactly and the lockfile is committed.
 | @fontsource-variable/archivo, jetbrains-mono | Self-hosted fonts, so there are no font requests to third parties |
 | vite 6, @vitejs/plugin-react | Dev server and bundler |
 | typescript 5.9 | Strict type checking before every build |
-| vitest 3, jsdom, @testing-library/* | Component tests that query by role and label, the way a user or screen reader would |
+| vitest 4, jsdom, @testing-library/* | Component tests that query by role and label, the way a user or screen reader would |
 
 Not added on purpose: a CSS framework, a chart or diagram library, and analytics of any kind.
 

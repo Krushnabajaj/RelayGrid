@@ -38,6 +38,6 @@ export default defineConfig({
     restoreMocks: true,
     // Node 25+ has its own global localStorage, which hides jsdom's. Turn it off
     // so the tests get the browser version on every Node release.
-    poolOptions: { forks: { execArgv: ["--no-experimental-webstorage"] } },
+    execArgv: ["--no-experimental-webstorage"],
   },
 });

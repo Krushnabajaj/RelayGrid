@@ -37,7 +37,7 @@ Sending a webhook is one HTTP request. Delivering it reliably is not: receivers 
 
 ## Quick start
 
-You need Docker Desktop, the .NET 10 SDK, Node.js 20.16 or newer, and bash (Git Bash on Windows).
+You need Docker Desktop, the .NET 10 SDK, Node.js 22.12 or newer, and bash (Git Bash on Windows).
 
 ```bash
 git clone https://github.com/Krushnabajaj/RelayGrid.git

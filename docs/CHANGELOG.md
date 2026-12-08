@@ -2,6 +2,12 @@
 
 Notable changes, newest first.
 
+## 2026-12-09 · Dependency security updates
+
+* Dependabot alerts turned on. Fixed every open alert in the dashboard's npm packages: react-router 7.18.4 to 7.18.5 (two high-severity issues, shipped code), vite 6.4.4 to 6.4.5, vitest 3.2.7 to 4.1.12 (drops tinypool, which had two critical issues) and ws 8.22.0 to 8.23.1 (test-only).
+* The web app now needs Node.js 22.12 or newer (Vitest 4). The Vitest config moves `execArgv` to the top level, as Vitest 4 requires.
+* GitHub secret scanning flagged the public Standard Webhooks test vector (`whsec_` prefix) as a Stripe secret; resolved as used in tests.
+
 ## 2026-12-08 · Release prep
 
 * Licensed under **MIT** (`LICENSE`).

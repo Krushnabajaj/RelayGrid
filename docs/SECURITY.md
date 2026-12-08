@@ -98,7 +98,7 @@ Tests (`RateLimitTests`, `SandboxTests`): 429 with headers, two Gateway instance
 * The internal dispatch API uses a shared token rather than per-service identity.
 * The identity-token verifier accepts one public key, so rotating the Gateway's signing key needs a restart of every service.
 * The Simulator's hook URL `POST /hooks/{scenarioId}` is unauthenticated apart from the unguessable scenario id and optional signature verification.
-* No `npm audit`, secret scanning or static analysis (such as CodeQL) in CI.
+* GitHub secret scanning and Dependabot alerts are on for the repository, but CI runs no static analysis (such as CodeQL). The .NET job fails on vulnerable NuGet packages; npm packages are covered by Dependabot alerts only.
 * **Development-only shortcuts:**
   * The `X-RelayGrid-Dev-Tenant` header sets the tenant when **no** identity token is sent and `DevAuth:Enabled` is true (`appsettings.Development.json` of the Webhook Service, Job Service and Simulator). Start-up throws if it is enabled in Production. It lets tests, the API explorers and scripts call a service directly; the dashboard and every client go through the Gateway, which does not forward it.
   * `Endpoints:AllowInsecureHosts` (`localhost`, `simulator`) permits plain-http endpoints in `appsettings.Development.json` only.
