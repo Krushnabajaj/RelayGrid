@@ -1,6 +1,6 @@
 # ADR-0004: PostgreSQL is the system of record for jobs; RabbitMQ carries integration events
 
-* **Status:** Proposed
+* **Status:** Accepted, 2026-10-20: implemented and verified (see IMPLEMENTATION_STATUS.md). Accepted under the owner's delegation ("do whatever you want… I need the complete project"); the owner may revisit it.
 * **Date:** 2026-10-19
 
 ## Context

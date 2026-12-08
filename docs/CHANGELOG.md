@@ -2,6 +2,41 @@
 
 Meaningful changes, newest first. Each entry: date, milestone, affected areas, what and why, tests, docs, migration/config impact.
 
+## 2026-10-24 · Fix · Gateway: a cancelled Redis command now falls back instead of failing the request
+
+* **Affected:** `src/Gateway/RelayGrid.Gateway/Redis/RedisFailures.cs` (new), `RateLimiter.cs`, `DailyEventQuota.cs`, `RedisKeyRevocationBus.cs`, `RedisHealthCheck.cs`; test `RedisFailuresTests` in `tests/UnitTests/Gateway/TokenBucketTests.cs`.
+* **What:** the five Redis callers treated only `RedisException` and `TimeoutException` as "use the in-process fallback". In the seconds around a reconnect the driver can surface a command as `TaskCanceledException`, which escaped to the exception handler as a 500. One shared rule (`RedisFailures.IsTransient`) now covers all three, so they can't drift apart again.
+* **Why:** found during the owner's first walkthrough. Docker had just been restarted, the owner clicked *Run the demo* about a second after "Redis connection restored", and `POST /v1/sandbox` answered 500. Reading the Gateway log pointed straight at it.
+* **Tests:** 7 new unit tests (driver exceptions, timeouts and cancellations are transient; programming errors are not). Gateway suites: 112 unit, 57 integration, all passing. No commit, per the owner's instruction.
+
+## 2026-10-20 · M2/M5/M6 · Gateway, Simulator and dashboard merged and wired together; guided demo
+
+* **How it landed:** the three parallel branches (`gateway-m2`, `failure-simulator`, `web-dashboard`, verified together on the trial branch `integration-check`) were brought into the main working folder with `git merge --squash`, **without a commit**. The owner asked for no commits from now on; this entry stands in for the commit message. Worklogs: docs/worklog/gateway.md, simulator.md, web.md.
+* **Affected:** new `src/Gateway` + `src/Services/PolicyService` (Gatekeeper), `src/Services/FailureSimulator` (APIForge), `src/BuildingBlocks/RelayGrid.Security`, `src/Web` (dashboard), and their tests (from the branches). Changed after the merge: all three services' tenant filters, Gateway hosting and observability, the Web auth layer and new pages, `start-local.sh`, `infrastructure/compose/app.yml`, a new `infrastructure/docker/gateway.Dockerfile`, docs.
+* **What changed after the merge:**
+  * **Identity tokens end to end.** The Webhook Service, Job Service and Simulator take the tenant for every `/v1` route from the Gateway's ES256 identity token (`TenantIdentity` in `RelayGrid.Security`; `TenantFilter` replaces `DevTenantFilter`). A present but invalid token is a 401 even with a development header. The header works only with `DevAuth:Enabled` (Development) and no token. A service fails at start-up without a public key, unless DevAuth is on. The Gateway no longer forwards the development header.
+  * **Gateway:** OpenTelemetry (its rate-limit meter included), so a trace now starts at the edge. One event is a single trace across all four services, Gateway → Webhook → Job → Simulator. The Gateway serves the built dashboard (`Gateway:WebRoot`), so http://localhost:5100 is both UI and API. Added the missing `GET /v1/event-types` route.
+  * **Simulator:** OpenTelemetry and correlation ids; a bounded connection pool (same rule as the other services, also applied to the Policy module).
+  * **Dashboard:**
+    * It calls only the Gateway, with an API key held in `sessionStorage`. "Start a sandbox" creates a key, or one can be pasted.
+    * New **Simulator** pages: scenarios, and the expected-versus-actual report with signature checks.
+    * New **guided demo** (`/app/demo`): sandbox → endpoint → scenario that fails twice → event → live attempt timeline → the Simulator's report. Reruns replace the previous demo endpoint.
+    * A 429 is retried after `Retry-After`.
+    * The landing page, architecture page and Overview reflect what is built.
+  * **Containers:** the Simulator and Gateway (with the dashboard, built in a pinned Node stage) join the `app` profile. Hook URLs use the Compose service name. The build cache mounts use `sharing=locked`: parallel image builds had corrupted one another's NuGet restores.
+  * **`start-local.sh`:** starts all four services, builds the dashboard (`--no-web` skips it), reports migration failures instead of ignoring them, and accepts flags in any order.
+* **Fixes found on the way:**
+  * the schema-ownership test failed when the Gateway's tests had migrated the `policy` schema first (order-dependent);
+  * the demo watched the wrong delivery when earlier demo endpoints shared the tenant.
+* **Tests:**
+  * 589 .NET (393 unit, 196 integration) and 79 web, all passing.
+  * New: `TenantIdentityTests` (5), `The_failure_simulator_verifies_each_signed_retry_and_reports_what_it_expected` (the real Simulator on a socket, verifying the Job Service's signatures), Simulator and demo page tests, session and client tests.
+  * Every integration-test client now calls with a signed identity token.
+* **Config impact:**
+  * `.env` needs `RG_IDENTITY_PRIVATE_KEY` / `RG_IDENTITY_PUBLIC_KEY`; `init-env.sh --add-missing` writes them, and `start-local.sh` runs it.
+  * New setting `Gateway:WebRoot`.
+  * New migrations `InitialPolicySchema` (policy) and `InitialScenarios` (simulator), applied by each service's `migrate` command.
+
 ## 2026-10-20 · M3/M4/M7 · Performance baseline, four throughput fixes, local Grafana, containers
 
 * **Affected:** `RelayGrid.Messaging` (publisher, outbox relay, consumer, connection), `RelayGrid.Observability` (histogram buckets), both services (`DatabaseConnection`, `Program.cs`), `AttemptCompletedHandler`, `docker-compose.yml` (profile `observability`), `infrastructure/monitoring/`, `infrastructure/docker/service.Dockerfile`, `infrastructure/compose/app.yml`, `.dockerignore`, `scripts/development/start-local.sh --observability`, `tests/PerformanceTests/`, tests, docs.

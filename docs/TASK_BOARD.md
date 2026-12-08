@@ -28,26 +28,26 @@ Statuses: Todo · In progress · Blocked · Done (verified).
 | RG-014 | Dispatcher: `SKIP LOCKED` claim, lease token, execute, record execution | P0 | RG-013 | Done (e984e93; 6 workers × 300 jobs test) | 2 workers × 1,000 jobs → each attempt once | Concurrency test |
 | RG-015 | `webhook.deliver` handler: dispatch spec API, HTTP POST with timeouts, outcome classification | P0 | RG-014 | Done (e5b3a3d, e984e93; signed + SSRF-guarded) | Classification table covered | Unit + integration |
 | RG-016 | Backoff with full jitter + `Retry-After`; dead-letter; `attempt-completed` → Webhook Service updates delivery | P0 | RG-015 | Done (e984e93) | State machine transitions verified; out-of-order results ignored for state | Unit + integration |
-| RG-017 | Simulator basic: `always_ok`, `status`, `fail_first_n`, `slow` | P0 | RG-006 | In progress (parallel session `failure-simulator`, branch failure-simulator) | Scenario responds as configured | API integration |
-| RG-018 | E2E: fail 3× then succeed; exhaust → dead-letter | P0 | RG-016, RG-017 | Done against a stub receiver on a real socket (DeliveryPipelineTests, 6 scenarios); re-run against the Simulator after merge | Both scenarios pass in Compose | E2E |
+| RG-017 | Simulator basic: `always_ok`, `status`, `fail_first_n`, `slow` | P0 | RG-006 | Done (merged 2026-10-20; 7 modes, signature verification, expected-vs-actual report) | Scenario responds as configured | API integration |
+| RG-018 | E2E: fail 3× then succeed; exhaust → dead-letter | P0 | RG-016, RG-017 | Done (12 pipeline scenarios; one against the real Simulator on a socket, verifying signatures) | Both scenarios pass | E2E |
 | RG-019 | Structured logging + correlation id + health endpoints (all services) | P1 | RG-010 | Done (dea104b; OpenTelemetry, correlation ids, log-hygiene test) | Correlation id visible across services in logs | Integration |
-| RG-020 | Docs: API_CONTRACTS, TROUBLESHOOTING, KNOWN_LIMITATIONS, TEST_RESULTS | P1 | RG-018 | Todo | Reflect actual implementation | n/a |
+| RG-020 | Docs: API_CONTRACTS, TROUBLESHOOTING, KNOWN_LIMITATIONS, TEST_RESULTS | P1 | RG-018 | Mostly done: TROUBLESHOOTING, KNOWN_LIMITATIONS, TEST_RESULTS current; no separate API_CONTRACTS (each service's `/openapi/v1.json` and SERVICE_CATALOG are the contract) | Reflect actual implementation | n/a |
 
 ## Later milestones (to be broken down when M1 is done)
 
 | ID | Task | Milestone |
 |---|---|---|
-| RG-030 | Gateway + Policy module, API keys, internal identity tokens | M2: in progress (parallel session `gateway-m2`) |
-| RG-031 | Redis token bucket + headers + fallback | M2 |
-| RG-032 | Tenant isolation matrix tests | M2 |
-| RG-033 | Sandbox tenants (if ADR-0009 approved) | M2 |
+| RG-030 | Gateway + Policy module, API keys, internal identity tokens | M2: done (merged 2026-10-20; services verify the token) |
+| RG-031 | Redis token bucket + headers + fallback | M2: done |
+| RG-032 | Tenant isolation matrix tests | M2: done (Gateway scope matrix; 404 tests per service; TenantIdentityTests) |
+| RG-033 | Sandbox tenants (if ADR-0009 approved) | M2: done (accepted under owner delegation) |
 | RG-040 | Leases/fencing recovery, heartbeats, graceful shutdown | M3: done (fencing + recovery in RG-014; drain tests b53ddde) |
-| RG-041 | Adaptive dispatch + idle query test | M3 |
+| RG-041 | Adaptive dispatch + idle query test | M3: dispatch done; the idle-query test covers the outbox relay only |
 | RG-042 | Standard Webhooks signing + simulator verification | M3: signing done; simulator verification after merge |
 | RG-043 | SSRF-guarded HttpClient + matrix tests | M3: done (SsrfGuardTests, pipeline test) |
 | RG-044 | Replay, cancel, poison-message DLQ | M3: done (DeliveriesApiTests, pipeline tests) |
 | RG-050 | OpenTelemetry across services + local LGTM + dashboards | M4: done (profile `observability`, provisioned dashboard; verified manually 2026-10-20) |
-| RG-060 | React app scaffold in approved design | M5: in progress (parallel session `web-dashboard`) |
-| RG-070 | Landing page + guided demo | M6 |
+| RG-060 | React app scaffold in approved design | M5: done (dashboard through the Gateway, Simulator pages; 79 tests) |
+| RG-070 | Landing page + guided demo | M6: done (`/app/demo`, verified in the browser on host and containers) |
 | RG-080 | Deployment per Q2 + cost doc update | M7: container images + `app` profile written (local); public deployment blocked on Q2 |
 | RG-081 | k6 performance runs | M7: baseline done (PERFORMANCE_RESULTS.md; 4 bottlenecks fixed); more scenarios open |

@@ -1,6 +1,6 @@
 # ADR-0007: Per-tenant token-bucket rate limiting in Redis at the Gateway
 
-* **Status:** Proposed
+* **Status:** Accepted, 2026-10-20: implemented and verified (see IMPLEMENTATION_STATUS.md). Accepted under the owner's delegation ("do whatever you want… I need the complete project"); the owner may revisit it.
 * **Date:** 2026-10-19
 
 ## Context

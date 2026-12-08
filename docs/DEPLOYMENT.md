@@ -113,7 +113,7 @@ bash scripts/demo/webhook-service-tour.sh
 
 ### Run the whole local stack (verified 2026-10-20)
 
-One command starts the infrastructure, applies each service's migrations, and starts every service in this checkout on the host. Logs go to `.local/logs/`.
+One command starts the infrastructure, applies each service's migrations, builds the dashboard, and starts the Webhook Service (5101), Job Service (5102), Failure Simulator (5103) and Gateway (5100) on the host. Logs go to `.local/logs/`. Then open **http://localhost:5100**: the Gateway serves the dashboard and the API. `--no-web` skips the dashboard build (it needs npm).
 
 ```bash
 bash scripts/development/start-local.sh
@@ -148,7 +148,7 @@ The Compose profile `observability` runs `grafana/otel-lgtm:0.37.0`, a single co
 
 ### Run the services as containers (verified 2026-10-20)
 
-`infrastructure/docker/service.Dockerfile` builds any .NET service: SDK 10.0.402, runtime `aspnet:10.0.13`, Release, running as the image's non-root `app` user. The Compose profile `app` (`infrastructure/compose/app.yml`) runs each service's migrations as a one-off container, then the services on the same ports as the host workflow, so stop `start-local.sh` services first.
+`infrastructure/docker/service.Dockerfile` builds the Webhook Service, Job Service and Simulator. `infrastructure/docker/gateway.Dockerfile` builds the Gateway together with the dashboard, using a pinned Node stage. All run Release builds on `aspnet:10.0.13` as the image's non-root `app` user. The Compose profile `app` (`infrastructure/compose/app.yml`) runs each service's migrations as a one-off container, then the services on the same ports as the host workflow, so stop the `start-local.sh` services first. Inside Compose, the Simulator's hook URLs use its service name (`http://simulator:8080`).
 
 ```bash
 bash scripts/development/stop-local.sh
@@ -166,13 +166,12 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://observability:4317 docker compose -f docker-c
 
 Checked on 2026-10-20:
 
-* both migrate containers exited 0;
-* both services reported `Healthy`;
+* all four migrate containers exited 0;
 * the services run as `uid=1654(app)`;
-* an event sent to an endpoint at `http://localhost:8080/health/live` (inside the Job Service container) was delivered with a 200 in 13 ms;
-* its trace arrived in Tempo as one trace of 26 spans across both services.
+* in the browser at http://localhost:5100 (served by the Gateway container), a fresh sandbox's guided demo delivered to `http://simulator:8080`: 503, 503, 200, all signatures valid;
+* traces from the containers arrive in Tempo as one trace across all four services.
 
-Images are about 357 MB. The first build downloads the SDK image and NuGet packages; a BuildKit cache mount keeps the packages for later builds. Stop with the same files and profiles, using `down`.
+The .NET images are about 357 MB. The first build downloads the SDK image and NuGet packages; a BuildKit cache mount keeps the packages for later builds. Stop with the same files and profiles, using `down`.
 
 The containers run in the **Development** environment (dev tenant header, API explorer) because they are a local demo; production configuration is part of the public deployment below.
 

@@ -2,6 +2,41 @@
 
 Actual results only. Each run records date, environment, command and outcome, including failures.
 
+## 2026-10-24 · Owner walkthrough and the Redis-reconnect fix
+
+**What was run:** the owner followed a 12-step walkthrough in their own browser against the container stack: guided demo (503, 503, 200; report 3 received, 0 rejected signatures), a scenario with a mismatched signing secret (401 → *non-retryable* → `failed` after one attempt, as designed; the Simulator reported 1 rejected signature), an always-failing receiver (5 × 500 at :31, :32, :33, :37, :43 → `dead_lettered`), a fix-and-replay (replay generation 1, succeeded), the idempotency sequence (202 → 202 replayed → 409), and one trace in Tempo (59 spans, 4 services, 190 ms).
+
+**Defect found and fixed:** the first *Run the demo* click, about a second after Docker restarted, got a 500 from `POST /v1/sandbox`: a Redis command cancelled during reconnect was not treated as a transient failure. See CHANGELOG 2026-10-24. After the fix: Gateway unit 112/112, integration 57/57.
+
+**Not covered:** the reconnect race itself has no automated reproduction; the fix is covered by the classification test.
+
+## 2026-10-20 · Merged Gateway, Simulator and dashboard, end to end
+
+**Environment:** as below, plus Node 20.16 for the dashboard (`npm ci` from the lockfile, audit and fund calls off) and `node:20.18.0-alpine` inside the Gateway image.
+
+| Suite | Command | Result |
+|---|---|---|
+| .NET, everything | `dotnet test` | **589/589 pass** (393 unit, 196 integration), 0 build warnings |
+| Web | `npx vitest run` in `src/Web` | **79/79 pass** (9 files) |
+| Identity tokens | `TenantIdentityTests` | A valid token scopes to its tenant. Another service's audience, an expired token and a forged token get 401; the forged one does even with a valid dev header. Without DevAuth the dev header is refused, but tokens work |
+| Real Simulator end to end | `The_failure_simulator_verifies_each_signed_retry…` | The Simulator runs on a real loopback socket and verifies with the endpoint's secret. Answers 503, 503, 200; its report: 3 received, 0 rejected signatures, matches expectation |
+| Live stack, host (`start-local.sh --observability`) | browser + fetch | All four services `Healthy`. Every dashboard API answers 200 through the Gateway with a sandbox key, 401 without a key, and `/internal` 404. Every page loads with no error and no horizontal overflow at 375 px |
+| Guided demo, host | browser | 3 attempts (503, 503, 200), recovered about 3 s after sending. Simulator report: 3 received, 0 rejected, matches expectation |
+| Live stack, containers (`app` + `observability` profiles) | browser | All migrate containers exit 0. A fresh sandbox's demo delivered to `http://simulator:8080` and recovered the same way |
+| Tracing | Tempo | One `POST /v1/events` trace with 33 spans across gateway, webhook-service, job-service and simulator. A 503 attempt's trace id from the dashboard opens it |
+
+**Defects found and fixed:**
+1. `SchemaOwnershipTests` failed in one full run: the Gateway tests had migrated the `policy` schema into the shared test database first. The test now checks the `webhooks` schema exactly and every schema's owner.
+2. On reruns, the demo's report showed 2 of 3 requests, because the demo watched the wrong delivery. In the same sandbox, earlier demo endpoints also received the event, and `deliveries[0]` was one of theirs. The demo now picks its own endpoint's delivery and removes earlier demo endpoints first. Found by checking the database; a test now covers both points.
+3. Parallel image builds sharing one NuGet cache mount corrupted each other's restores. Fixed with `sharing=locked`.
+4. Two test API keys in the new web tests had 13 characters where the format has 12.
+
+**Not covered:**
+* a clean-checkout setup on another machine;
+* CI on GitHub (nothing is pushed);
+* load tests through the Gateway;
+* the sandbox rate limit (2/s) under the dashboard's polling over long sessions. 429s are retried, but this was not measured.
+
 ## 2026-10-20 · Performance baseline, throughput fixes, Grafana, containers
 
 **Environment:** as below, plus `grafana/k6:1.3.0`, `grafana/otel-lgtm:0.37.0`, and images built from `infrastructure/docker/service.Dockerfile`.

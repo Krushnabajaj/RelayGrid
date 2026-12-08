@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RelayGrid Guide</title>
+<meta name="description" content="Everything about RelayGrid in plain language: what it is, how data flows, the tools, how to run and test it, how to show it, and what to put on a resume.">
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef0f4; --text: #14171c; --muted: #5a6270;
+  --border: #d9dde4; --accent: #c2410c; --accent-soft: #fff1e8; --link: #1d4ed8;
+  --ok: #0c7140; --ok-soft: #e3f4ea; --warn: #8a6100; --warn-soft: #fdf3d6; --bad: #bc2a38; --bad-soft: #fbe6e8;
+  --code-bg: #f0f2f6; --shadow: 0 1px 2px rgba(20,23,28,.06), 0 4px 16px rgba(20,23,28,.05);
+  --svg-box: #ffffff; --svg-line: #8a93a3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --surface: #171a20; --surface-2: #1f232b; --text: #eceef1; --muted: #9aa2b1;
+    --border: #2c313b; --accent: #ff8a4c; --accent-soft: #2a1a10; --link: #8ab4ff;
+    --ok: #3ccb7f; --ok-soft: #10261a; --warn: #f2c94c; --warn-soft: #2a2410; --bad: #f0616d; --bad-soft: #2b1316;
+    --code-bg: #12151a; --shadow: none; --svg-box: #1f232b; --svg-line: #6b7383;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #171a20; --surface-2: #1f232b; --text: #eceef1; --muted: #9aa2b1;
+  --border: #2c313b; --accent: #ff8a4c; --accent-soft: #2a1a10; --link: #8ab4ff;
+  --ok: #3ccb7f; --ok-soft: #10261a; --warn: #f2c94c; --warn-soft: #2a2410; --bad: #f0616d; --bad-soft: #2b1316;
+  --code-bg: #12151a; --shadow: none; --svg-box: #1f232b; --svg-line: #6b7383;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--link); }
+code, pre, kbd { font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: .9em; }
+code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+h1, h2, h3, h4 { line-height: 1.25; margin: 1.6em 0 .5em; }
+h1 { font-size: 2rem; margin-top: 0; }
+h2 { font-size: 1.55rem; padding-top: .4em; border-top: 1px solid var(--border); }
+h3 { font-size: 1.15rem; }
+p, ul, ol { margin: .5em 0 1em; }
+li { margin: .25em 0; }
+table { border-collapse: collapse; width: 100%; margin: .75em 0 1.25em; font-size: .95rem; }
+th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); }
+.table-wrap { overflow-x: auto; }
+
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 24px 16px 24px 20px; border-right: 1px solid var(--border); }
+nav.toc .brand { font-weight: 700; font-size: 1.1rem; margin-bottom: 4px; }
+nav.toc .sub { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; }
+nav.toc a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .93rem; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--surface-2); }
+nav.toc .num { color: var(--muted); display: inline-block; width: 1.6em; }
+main { padding: 32px 40px 80px; min-width: 0; }
+.mobile-bar { display: none; }
+
+.hero { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; box-shadow: var(--shadow); }
+.hero .kicker { color: var(--accent); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: .8rem; }
+.hero p.lead { font-size: 1.15rem; color: var(--muted); max-width: 62ch; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin: 1em 0; box-shadow: var(--shadow); }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.grid .card { margin: 0; }
+.card h3, .card h4 { margin-top: 0; }
+.note { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 1em 0; }
+.note.ok { border-color: var(--ok); background: var(--ok-soft); }
+.note.warn { border-color: var(--warn); background: var(--warn-soft); }
+.tag { display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+.plain { color: var(--muted); font-size: .95rem; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; }
+
+.code-block { position: relative; margin: .6em 0 1.1em; }
+.code-block .label { font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+.copy { position: absolute; top: 8px; right: 8px; font: inherit; font-size: .8rem; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.copy:hover { border-color: var(--accent); }
+.code-block:has(.label) .copy { top: 30px; }
+
+.status-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.status-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.up { background: var(--ok); }
+.dot.down { background: var(--bad); }
+.status-item .what { font-weight: 600; font-size: .92rem; }
+.status-item .where { font-size: .82rem; color: var(--muted); }
+button.action { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+:root[data-theme="dark"] button.action { color: #1a0d05; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.action { color: #1a0d05; } }
+button.ghost { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+
+.steps { counter-reset: s; list-style: none; padding: 0; }
+.steps > li { counter-increment: s; position: relative; padding: 12px 14px 12px 54px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); margin: 10px 0; }
+.steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: grid; place-items: center; border: 1px solid var(--accent); }
+.steps .who { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+
+.check { list-style: none; padding: 0; }
+.check li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); margin: 8px 0; }
+.check input { width: 18px; height: 18px; margin-top: 4px; flex: none; accent-color: var(--ok); }
+.check li.done { border-color: var(--ok); background: var(--ok-soft); }
+.check .expect { display: block; color: var(--muted); font-size: .92rem; }
+.progress { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 6px 0 2px; }
+.progress span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .2s; }
+
+details { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 10px 14px; margin: 10px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 8px; }
+
+figure { margin: 1em 0 1.5em; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+
+.theme-toggle { margin-top: 18px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 12px; top: 12px; z-index: 10; background: var(--surface); padding: 8px 12px; border-radius: 8px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); display: none; }
+  nav.toc.open { display: block; }
+  .mobile-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+  main { padding: 20px 16px 60px; }
+  h1 { font-size: 1.6rem; }
+  .hero { padding: 20px; }
+}
+@media print { nav.toc, .mobile-bar, .copy, .theme-toggle { display: none; } .layout { display: block; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="mobile-bar">
+  <strong>RelayGrid Guide</strong>
+  <button class="ghost" type="button" id="toc-toggle" aria-expanded="false" aria-controls="toc">Contents</button>
+</div>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Contents">
+  <div class="brand">RelayGrid Guide</div>
+  <div class="sub">Plain-language handbook · 2026-10-20</div>
+  <ol>
+    <li><a href="#status"><span class="num">0</span>Is it running?</a></li>
+    <li><a href="#what"><span class="num">1</span>What is RelayGrid?</a></li>
+    <li><a href="#words"><span class="num">2</span>Words you'll meet</a></li>
+    <li><a href="#picture"><span class="num">3</span>The big picture</a></li>
+    <li><a href="#flow"><span class="num">4</span>How data flows</a></li>
+    <li><a href="#tools"><span class="num">5</span>Tools and technologies</a></li>
+    <li><a href="#run"><span class="num">6</span>Start, stop, set up</a></li>
+    <li><a href="#test"><span class="num">7</span>How to test it</a></li>
+    <li><a href="#showcase"><span class="num">8</span>Show it to people</a></li>
+    <li><a href="#resume"><span class="num">9</span>Resume and interviews</a></li>
+    <li><a href="#code"><span class="num">10</span>Where things live</a></li>
+    <li><a href="#trouble"><span class="num">11</span>When something breaks</a></li>
+    <li><a href="#limits"><span class="num">12</span>Honest limitations</a></li>
+  </ol>
+  <div class="theme-toggle"><button class="ghost" type="button" id="theme">Theme: system</button></div>
+</nav>
+
+<main id="content">
+<section class="hero" aria-labelledby="title">
+  <div class="kicker">Your project, explained from zero</div>
+  <h1 id="title">RelayGrid: the complete guide</h1>
+  <p class="lead">What it does, how one piece of data travels through it, every tool it uses, how to run and test it, how to show it to recruiters, and what to write on your resume. Written for people who code and people who don't.</p>
+  <p class="plain">This page is a file on your computer (<code>docs/guide/RelayGrid-Guide.html</code>). It isn't published anywhere. Double-click it any time to open it.</p>
+</section>
+
+<!-- 0 -->
+<section id="status" aria-labelledby="status-h">
+<h2 id="status-h">0. Is it running right now?</h2>
+<p>RelayGrid is several small programs working together. This panel checks which ones answer on your computer. Green means it's up; red means it's stopped (see <a href="#run">section 6</a> to start it).</p>
+<div class="status-list" id="status-list" aria-live="polite"></div>
+<p><button class="action" type="button" id="recheck">Check again</button> <span class="plain" id="checked-at"></span></p>
+<div class="note"><strong>Main door:</strong> open <a href="http://localhost:5100" target="_blank" rel="noopener">http://localhost:5100</a>. That's the dashboard, and every API call goes through the same address. The quickest "wow": <a href="http://localhost:5100/app/demo" target="_blank" rel="noopener">http://localhost:5100/app/demo</a> → <em>Run the demo</em>.</div>
+</section>
+
+<!-- 1 -->
+<section id="what" aria-labelledby="what-h">
+<h2 id="what-h">1. What is RelayGrid?</h2>
+<h3>In one sentence</h3>
+<p><strong>RelayGrid reliably delivers notifications from one app to another, keeps trying when the receiver is down, and shows you exactly what happened.</strong></p>
+
+<h3>The everyday analogy: a courier company</h3>
+<div class="grid">
+  <div class="card"><h4>📦 You hand over a parcel</h4><p>An online shop says "order #1001 was paid". That message is an <strong>event</strong>. RelayGrid signs for it and gives you a receipt right away.</p></div>
+  <div class="card"><h4>🚚 The courier delivers it</h4><p>RelayGrid takes the message to every address that asked for it (the warehouse app, the accounting app). Each address is an <strong>endpoint</strong>.</p></div>
+  <div class="card"><h4>🔁 Nobody home? Try again</h4><p>If the receiver is down, RelayGrid waits a bit and tries again, waiting longer each time. After too many tries it puts the parcel aside (<strong>dead letter</strong>) so a person can resend it later.</p></div>
+  <div class="card"><h4>🔍 Tracking number</h4><p>Every attempt is recorded: when, what the receiver answered, how long it took. You can follow one parcel's whole journey on screen.</p></div>
+</div>
+
+<h3>Why companies need this</h3>
+<p>Stripe, GitHub, Shopify and Slack all send "webhooks", the technical name for these app-to-app notifications. Sending one is easy. Sending millions <em>reliably</em> is hard:</p>
+<ul>
+  <li>The receiver is down for 10 minutes. Is the message lost?</li>
+  <li>The sender retries, and the receiver gets the same message twice. Does it charge the customer twice?</li>
+  <li>The server crashes halfway through sending. Did it arrive or not?</li>
+  <li>One customer floods the system. Does everyone else slow down?</li>
+  <li>Something failed at 3 a.m. How do you find out what happened?</li>
+</ul>
+<p>RelayGrid answers each of these, and you can see and test every answer.</p>
+
+<h3>The five parts (the "modules")</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Plain meaning</th><th>Technical meaning</th></tr></thead>
+<tbody>
+<tr><td><strong>HookRelay</strong></td><td>The front desk: takes in events, knows the addresses.</td><td>Webhook Service: endpoints, subscriptions, durable event acceptance, delivery records, replay.</td></tr>
+<tr><td><strong>TaskForge</strong></td><td>The couriers: do the actual delivery work, retry on failure.</td><td>Job Service: durable job queue in PostgreSQL, workers with leases, retries with backoff.</td></tr>
+<tr><td><strong>Gatekeeper</strong></td><td>The security guard at the entrance.</td><td>Gateway: API keys, rate limits, tenant separation, signed identity for internal services.</td></tr>
+<tr><td><strong>APIForge</strong></td><td>A practice receiver that breaks on purpose.</td><td>Failure Simulator: scenarios like "fail twice then succeed", signature checking.</td></tr>
+<tr><td><strong>TracePilot</strong></td><td>The tracking system and control room.</td><td>Observability: OpenTelemetry traces, metrics and logs in Grafana.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 2 -->
+<section id="words" aria-labelledby="words-h">
+<h2 id="words-h">2. Words you'll meet</h2>
+<p>Short, plain definitions. Skim now, come back when a word confuses you.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Word</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>API</td><td>A way for programs to talk to each other with requests like "create this" or "give me that". RelayGrid's API lives at <code>http://localhost:5100/v1/…</code>.</td></tr>
+<tr><td>Webhook</td><td>A notification one app sends another over the internet when something happens ("payment received").</td></tr>
+<tr><td>Event</td><td>One thing that happened, such as <code>invoice.paid</code>, plus its details (the <em>payload</em>, written as JSON).</td></tr>
+<tr><td>Endpoint</td><td>The web address (URL) that should receive webhooks.</td></tr>
+<tr><td>Subscription</td><td>"This endpoint wants events of this type." <code>*</code> means every type.</td></tr>
+<tr><td>Delivery</td><td>One event going to one endpoint. One event with three subscribed endpoints makes three deliveries.</td></tr>
+<tr><td>Attempt</td><td>One try at a delivery. A delivery may need several attempts.</td></tr>
+<tr><td>Retry / backoff</td><td>Trying again after a failure, waiting longer each time (1 s, 2 s, 4 s…) so you don't hammer a struggling receiver.</td></tr>
+<tr><td>Jitter</td><td>A bit of randomness in the waiting time, so thousands of retries don't all fire at the same instant.</td></tr>
+<tr><td>Dead letter</td><td>A delivery that ran out of attempts. It's parked, not lost, and can be <strong>replayed</strong> later.</td></tr>
+<tr><td>Tenant</td><td>One customer account. Tenants never see each other's data.</td></tr>
+<tr><td>Sandbox</td><td>A free 24-hour test tenant you get with one click. It may only deliver to the Simulator.</td></tr>
+<tr><td>API key</td><td>A long password for programs (<code>rg_xxxxxxxxxxxx_…</code>) that says which tenant is calling.</td></tr>
+<tr><td>Rate limit</td><td>"At most N requests per second." Too many gets HTTP 429, <em>Too Many Requests</em>.</td></tr>
+<tr><td>Idempotency key</td><td>A label you put on a request so that sending it twice doesn't create two events. The second time you get the first answer back.</td></tr>
+<tr><td>HTTP status code</td><td>The receiver's short answer: 200 = OK, 202 = accepted, 401 = who are you?, 404 = not found, 409 = conflict, 429 = slow down, 503 = I'm down.</td></tr>
+<tr><td>Signature</td><td>A tamper-proof seal on each webhook (HMAC-SHA256, the "Standard Webhooks" format), so the receiver can prove it came from RelayGrid and wasn't changed.</td></tr>
+<tr><td>Database</td><td>Where data is stored permanently (PostgreSQL here).</td></tr>
+<tr><td>Message broker / queue</td><td>A post room between programs (RabbitMQ here). One program drops a message, another picks it up later.</td></tr>
+<tr><td>Outbox</td><td>A trick for never losing a message: write it in the same database save as the data, then send it afterwards.</td></tr>
+<tr><td>Microservice</td><td>A small program that does one job and talks to others over the network. RelayGrid has four.</td></tr>
+<tr><td>Container</td><td>A sealed box holding a program and everything it needs, so it runs the same everywhere (Docker).</td></tr>
+<tr><td>Trace</td><td>The recorded path of one request through every program it touched, with timings. Like a parcel's tracking history.</td></tr>
+<tr><td>SSRF</td><td>An attack that tricks a server into calling private internal addresses. RelayGrid blocks these.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 3 -->
+<section id="picture" aria-labelledby="picture-h">
+<h2 id="picture-h">3. The big picture</h2>
+<p>Everything below runs on your PC. Boxes are programs; arrows are who talks to whom.</p>
+<figure>
+<div class="diagram">
+<svg viewBox="0 0 960 560" role="img" aria-labelledby="arch-t arch-d">
+  <title id="arch-t">RelayGrid architecture</title>
+  <desc id="arch-d">Browser and API clients call the Gateway on port 5100. The Gateway forwards to the Webhook Service (5101), Job Service (5102) and Failure Simulator (5103). The Webhook and Job services exchange messages through RabbitMQ, store data in PostgreSQL, and the Gateway uses Redis and PostgreSQL. All services send telemetry to Grafana.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--svg-line)"/></marker>
+  </defs>
+  <g font-size="14" fill="var(--text)">
+    <!-- clients -->
+    <rect x="20" y="30" width="200" height="70" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="120" y="60" text-anchor="middle" font-weight="700">You, in a browser</text>
+    <text x="120" y="80" text-anchor="middle" fill="var(--muted)" font-size="12">dashboard + guided demo</text>
+    <rect x="20" y="120" width="200" height="70" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="120" y="150" text-anchor="middle" font-weight="700">Another app / curl</text>
+    <text x="120" y="170" text-anchor="middle" fill="var(--muted)" font-size="12">sends events with an API key</text>
+    <!-- gateway -->
+    <rect x="300" y="60" width="220" height="110" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="410" y="92" text-anchor="middle" font-weight="700">Gateway · :5100</text>
+    <text x="410" y="114" text-anchor="middle" font-size="12">Gatekeeper</text>
+    <text x="410" y="134" text-anchor="middle" fill="var(--muted)" font-size="12">API keys · rate limits</text>
+    <text x="410" y="152" text-anchor="middle" fill="var(--muted)" font-size="12">serves the dashboard</text>
+    <!-- services -->
+    <rect x="610" y="20" width="230" height="78" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="725" y="50" text-anchor="middle" font-weight="700">Webhook Service · :5101</text>
+    <text x="725" y="72" text-anchor="middle" fill="var(--muted)" font-size="12">HookRelay: endpoints, events</text>
+    <rect x="610" y="130" width="230" height="78" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="725" y="160" text-anchor="middle" font-weight="700">Job Service · :5102</text>
+    <text x="725" y="182" text-anchor="middle" fill="var(--muted)" font-size="12">TaskForge: workers, retries</text>
+    <rect x="610" y="240" width="230" height="78" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="725" y="270" text-anchor="middle" font-weight="700">Failure Simulator · :5103</text>
+    <text x="725" y="292" text-anchor="middle" fill="var(--muted)" font-size="12">APIForge: test receiver</text>
+    <!-- infra -->
+    <rect x="80" y="400" width="190" height="70" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="175" y="430" text-anchor="middle" font-weight="700">PostgreSQL :55432</text>
+    <text x="175" y="450" text-anchor="middle" fill="var(--muted)" font-size="12">permanent storage</text>
+    <rect x="300" y="400" width="190" height="70" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="395" y="430" text-anchor="middle" font-weight="700">RabbitMQ :5672</text>
+    <text x="395" y="450" text-anchor="middle" fill="var(--muted)" font-size="12">message post room</text>
+    <rect x="520" y="400" width="190" height="70" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="615" y="430" text-anchor="middle" font-weight="700">Redis :6379</text>
+    <text x="615" y="450" text-anchor="middle" fill="var(--muted)" font-size="12">rate-limit counters</text>
+    <rect x="740" y="400" width="200" height="70" rx="10" fill="var(--svg-box)" stroke="var(--border)"/>
+    <text x="840" y="430" text-anchor="middle" font-weight="700">Grafana :3000</text>
+    <text x="840" y="450" text-anchor="middle" fill="var(--muted)" font-size="12">traces, metrics, logs</text>
+  </g>
+  <g stroke="var(--svg-line)" stroke-width="2" fill="none" marker-end="url(#arr)">
+    <path d="M220,65 L298,95"/>
+    <path d="M220,155 L298,135"/>
+    <path d="M520,90 L608,60"/>
+    <path d="M520,115 L608,165"/>
+    <path d="M520,145 L608,270"/>
+    <path d="M725,98 L725,128" stroke-dasharray="5 4"/>
+    <path d="M760,208 L760,238"/>
+    <path d="M640,98 C560,250 450,330 410,398"/>
+    <path d="M660,208 C600,300 480,350 420,398"/>
+    <path d="M610,60 C400,220 220,320 185,398"/>
+    <path d="M380,170 L560,398"/>
+    <path d="M840,320 L840,398" stroke-dasharray="5 4"/>
+  </g>
+  <g font-size="12" fill="var(--muted)">
+    <text x="736" y="118">dispatch info</text>
+    <text x="770" y="228">signed POST</text>
+    <text x="850" y="360">telemetry from all</text>
+  </g>
+</svg>
+</div>
+<figcaption>The browser and other apps only ever talk to the Gateway. The Gateway checks the API key and forwards the request, attaching a signed "who is this" note. The services trust only that note.</figcaption>
+</figure>
+
+<h3>Each piece, in plain words</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Piece</th><th>Address</th><th>What it does</th><th>Analogy</th></tr></thead>
+<tbody>
+<tr><td>Gateway</td><td><a href="http://localhost:5100" target="_blank" rel="noopener">localhost:5100</a></td><td>The only public door. Checks API keys and scopes, applies rate limits, forwards requests, serves the dashboard.</td><td>Building security desk</td></tr>
+<tr><td>Webhook Service</td><td>localhost:5101</td><td>Stores endpoints and subscriptions, accepts events, creates deliveries, keeps the delivery history, handles replay and cancel.</td><td>Front office</td></tr>
+<tr><td>Job Service</td><td>localhost:5102</td><td>Turns each delivery into a job, sends the signed webhook, decides whether to retry, records each attempt.</td><td>The couriers</td></tr>
+<tr><td>Failure Simulator</td><td>localhost:5103</td><td>A pretend receiver you control: always OK, always fail, fail N times then succeed, slow, never answers…</td><td>Crash-test dummy</td></tr>
+<tr><td>PostgreSQL</td><td>port 55432</td><td>The database. Each service has its own section ("schema") and its own login, so one can't touch another's data.</td><td>Filing cabinets with locks</td></tr>
+<tr><td>RabbitMQ</td><td>port 5672 · UI <a href="http://localhost:15672" target="_blank" rel="noopener">localhost:15672</a></td><td>Carries messages between the Webhook and Job services.</td><td>Internal mail room</td></tr>
+<tr><td>Redis</td><td>port 6379</td><td>Very fast memory store for the Gateway's rate-limit counters and key revocations.</td><td>Ticket counter at the door</td></tr>
+<tr><td>Grafana stack</td><td><a href="http://127.0.0.1:3000" target="_blank" rel="noopener">127.0.0.1:3000</a></td><td>Graphs, traces and logs from every service.</td><td>Control room screens</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 4 -->
+<section id="flow" aria-labelledby="flow-h">
+<h2 id="flow-h">4. How data flows: one event's journey</h2>
+<p>Follow a single event, "invoice #1001 was paid", from the moment it's sent until the receiver has it. This is exactly what the guided demo shows.</p>
+<ol class="steps">
+  <li><div class="who">Client → Gateway</div><strong>The app sends the event.</strong> <code>POST /v1/events</code> with the API key, the event type <code>invoice.paid</code>, the details, and optionally an <code>Idempotency-Key</code>.</li>
+  <li><div class="who">Gateway</div><strong>Security check.</strong> Is the key real, not revoked, not expired? Does it have the <code>events:write</code> permission? Is this tenant under its rate limit and daily quota? Is the body small enough? If anything fails, the request stops here with 401, 403, 413 or 429.</li>
+  <li><div class="who">Gateway → Webhook Service</div><strong>Forward with a signed identity.</strong> The Gateway removes the API key and adds a short-lived (60-second) signed token saying "tenant X, these permissions". The Webhook Service checks the signature and trusts nothing else.</li>
+  <li><div class="who">Webhook Service + PostgreSQL</div><strong>Save everything in one go.</strong> In a single database transaction it saves the event, one <em>delivery</em> for each subscribed endpoint, and an <em>outbox</em> message per delivery. Only after that save succeeds does it answer <code>202 Accepted</code>. So "accepted" really means "safely stored".</li>
+  <li><div class="who">Outbox relay → RabbitMQ</div><strong>Hand over to the couriers.</strong> A background worker publishes the outbox messages to RabbitMQ and marks them sent only when RabbitMQ confirms. If RabbitMQ is down, messages wait in the database: nothing is lost.</li>
+  <li><div class="who">RabbitMQ → Job Service</div><strong>Create a job.</strong> The Job Service receives "delivery requested" and creates a job row in its own database. A duplicate message creates nothing new (the <em>inbox</em> and a unique key prevent it).</li>
+  <li><div class="who">Job Service worker</div><strong>Claim the job.</strong> A worker claims it with a <em>lease</em> (a time-limited lock, <code>FOR UPDATE SKIP LOCKED</code>), so two workers never send the same job at once. If a worker crashes, the lease expires and another worker picks it up.</li>
+  <li><div class="who">Job Service → receiver</div><strong>Sign and send.</strong> The worker gets the endpoint details, signs the body (Standard Webhooks HMAC signature) and POSTs it. Before connecting it checks the address isn't private or internal (SSRF protection).</li>
+  <li><div class="who">Receiver answers</div><strong>Classify the answer.</strong> 2xx = success. 5xx, 408, 425, 429, a timeout or a network error = temporary, so retry later. Other 4xx (like 404, 410) = permanent, so stop.</li>
+  <li><div class="who">Job Service → RabbitMQ → Webhook Service</div><strong>Report back.</strong> The result goes back through RabbitMQ. The Webhook Service records the attempt and updates the delivery: <em>succeeded</em>, <em>retrying</em>, <em>failed</em> or <em>dead-lettered</em>. The dashboard shows it.</li>
+</ol>
+
+<h3>What happens when the receiver fails</h3>
+<p>The demo's receiver is told "fail twice, then succeed". With the fast demo retry policy:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Attempt</th><th>Receiver says</th><th>RelayGrid does</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>503 Service Unavailable</td><td>Temporary failure → wait up to ~1 s (random) and retry</td></tr>
+<tr><td>2</td><td>503 Service Unavailable</td><td>Temporary failure → wait up to ~2 s and retry</td></tr>
+<tr><td>3</td><td>200 OK</td><td>Success → delivery marked <em>succeeded</em></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Retry policy</th><th>Max attempts</th><th>First wait</th><th>Longest wait</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>demo-fast</code></td><td>5</td><td>up to 1 s</td><td>10 s</td><td>Demos and tests: results in seconds</td></tr>
+<tr><td><code>standard</code></td><td>8</td><td>up to 30 s</td><td>1 hour</td><td>Real use: rides out longer outages</td></tr>
+</tbody></table></div>
+<p>The wait doubles each time, with randomness ("full jitter"), capped at the longest wait. If the receiver sends <code>Retry-After</code>, RelayGrid respects it. When attempts run out the delivery is <strong>dead-lettered</strong>, and you can press <strong>Replay</strong> later.</p>
+
+<h3>The promises RelayGrid keeps</h3>
+<div class="grid">
+  <div class="card"><h4>Never lose an accepted event</h4><p>202 only after the database save; the outbox survives a broker outage.</p></div>
+  <div class="card"><h4>At-least-once delivery</h4><p>A webhook may (rarely) arrive twice, but never zero times. Each carries a stable <code>webhook-id</code> so receivers can ignore duplicates.</p></div>
+  <div class="card"><h4>No double-processing inside</h4><p>Leases with "fencing tokens" stop a slow, presumed-dead worker from overwriting a newer result.</p></div>
+  <div class="card"><h4>Tenants are walled off</h4><p>Another tenant's ids give 404, never their data.</p></div>
+  <div class="card"><h4>One bad receiver can't hog workers</h4><p>At most 4 attempts run at once per endpoint, so a slow receiver can't block everyone else.</p></div>
+  <div class="card"><h4>Everything is traceable</h4><p>One trace covers all four services; every attempt stores its trace id.</p></div>
+</div>
+</section>
+
+<!-- 5 -->
+<section id="tools" aria-labelledby="tools-h">
+<h2 id="tools-h">5. Tools and technologies</h2>
+<p>Every tool in the project: what it is in plain words, and why it's here. All of them are free.</p>
+
+<h3>Backend (the programs behind the scenes)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Tool</th><th>What it is</th><th>Why it's used here</th></tr></thead>
+<tbody>
+<tr><td><strong>C# and .NET 10</strong></td><td>Microsoft's programming language and platform. Version 10 is a long-term-support release.</td><td>All four services are written in C#. Fast, typed, great for web APIs.</td></tr>
+<tr><td><strong>ASP.NET Core</strong> (Minimal APIs)</td><td>.NET's framework for building web servers and APIs.</td><td>Every <code>/v1/…</code> route, health checks, middleware.</td></tr>
+<tr><td><strong>Entity Framework Core</strong></td><td>Lets C# code read and write the database without hand-writing most SQL.</td><td>Data access and <em>migrations</em> (scripts that create and update tables).</td></tr>
+<tr><td><strong>YARP</strong></td><td>Microsoft's "Yet Another Reverse Proxy": forwards requests to other servers.</td><td>The Gateway uses it to route <code>/v1/…</code> to the right service.</td></tr>
+<tr><td><strong>JWT / ES256</strong></td><td>A signed token format; ES256 is an elliptic-curve signature.</td><td>The Gateway's "this request is from tenant X" note to the services.</td></tr>
+<tr><td><strong>HMAC-SHA256 (Standard Webhooks)</strong></td><td>A cryptographic seal made with a shared secret.</td><td>Signs every outgoing webhook so receivers can verify it.</td></tr>
+<tr><td><strong>AES-256-GCM</strong></td><td>Strong encryption.</td><td>Endpoint signing secrets are stored encrypted in the database.</td></tr>
+</tbody></table></div>
+
+<h3>Data and messaging</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Tool</th><th>What it is</th><th>Why it's used here</th></tr></thead>
+<tbody>
+<tr><td><strong>PostgreSQL 18</strong></td><td>A popular open-source relational database.</td><td>Stores everything. It's also the job queue, using <code>SKIP LOCKED</code> so many workers can share it safely.</td></tr>
+<tr><td><strong>RabbitMQ 4</strong></td><td>A message broker: a reliable post room between programs.</td><td>Carries "delivery requested" and "attempt completed" messages. Quorum queues plus a dead-letter queue for bad messages.</td></tr>
+<tr><td><strong>Redis 8</strong></td><td>An in-memory data store, extremely fast.</td><td>Rate-limit buckets (an atomic Lua script), key-revocation broadcasts between Gateway instances.</td></tr>
+<tr><td><strong>Npgsql, RabbitMQ.Client, StackExchange.Redis</strong></td><td>The .NET "drivers" for those three.</td><td>How C# talks to them.</td></tr>
+</tbody></table></div>
+
+<h3>Frontend (what you see)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Tool</th><th>What it is</th><th>Why it's used here</th></tr></thead>
+<tbody>
+<tr><td><strong>React 19 + TypeScript</strong></td><td>The most popular library for building web interfaces; TypeScript is JavaScript with types.</td><td>The dashboard, landing page and guided demo.</td></tr>
+<tr><td><strong>Vite</strong></td><td>A fast build tool and development server for web apps.</td><td>Builds the dashboard into plain files the Gateway serves.</td></tr>
+<tr><td><strong>TanStack Query</strong></td><td>Handles fetching, caching and refreshing data from APIs.</td><td>Live-updating pages (the attempt timeline refreshes itself).</td></tr>
+<tr><td><strong>React Router</strong></td><td>Page navigation inside a single-page app.</td><td><code>/app/deliveries</code>, <code>/app/demo</code> and the other pages.</td></tr>
+<tr><td><strong>Node.js + npm</strong></td><td>Runs JavaScript outside the browser and installs packages.</td><td>Needed only to build and test the dashboard.</td></tr>
+</tbody></table></div>
+
+<h3>Observability (seeing inside)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Tool</th><th>What it is</th><th>Why it's used here</th></tr></thead>
+<tbody>
+<tr><td><strong>OpenTelemetry</strong></td><td>The industry standard for collecting traces, metrics and logs from programs.</td><td>Built into every service; follows one event across all of them.</td></tr>
+<tr><td><strong>Grafana</strong></td><td>Dashboards and graphs.</td><td>The <em>RelayGrid — Delivery overview</em> dashboard.</td></tr>
+<tr><td><strong>Tempo · Prometheus · Loki</strong></td><td>Stores for traces · metrics (numbers over time) · logs (text lines).</td><td>Bundled with Grafana in one container (<code>grafana/otel-lgtm</code>).</td></tr>
+<tr><td><strong>Scalar</strong></td><td>An interactive API explorer page.</td><td><code>/scalar</code> on each service: try any API call with a button.</td></tr>
+</tbody></table></div>
+
+<h3>Testing and quality</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Tool</th><th>What it is</th><th>Why it's used here</th></tr></thead>
+<tbody>
+<tr><td><strong>xUnit</strong></td><td>.NET's testing framework.</td><td>393 unit tests and 196 integration tests.</td></tr>
+<tr><td><strong>Testcontainers</strong></td><td>Starts real databases in Docker just for a test run, then throws them away.</td><td>Integration tests run against <em>real</em> PostgreSQL, RabbitMQ and Redis, not fakes.</td></tr>
+<tr><td><strong>Vitest + Testing Library</strong></td><td>Testing tools for the web app.</td><td>79 dashboard tests that click buttons like a user would.</td></tr>
+<tr><td><strong>k6</strong></td><td>A load-testing tool: sends lots of requests and measures speed.</td><td>Found and fixed four performance bottlenecks.</td></tr>
+</tbody></table></div>
+
+<h3>Running and packaging</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Tool</th><th>What it is</th><th>Why it's used here</th></tr></thead>
+<tbody>
+<tr><td><strong>Docker Desktop</strong></td><td>Runs containers on your PC.</td><td>Runs PostgreSQL, RabbitMQ, Redis, Grafana, and optionally the four services.</td></tr>
+<tr><td><strong>Docker Compose</strong></td><td>Starts several containers together from one file.</td><td><code>docker-compose.yml</code> plus the <code>app</code> and <code>observability</code> profiles.</td></tr>
+<tr><td><strong>Bash scripts</strong></td><td>Small command files.</td><td><code>start-local.sh</code>, <code>stop-local.sh</code>, <code>init-env.sh</code> (creates passwords and keys).</td></tr>
+<tr><td><strong>Git</strong></td><td>Version control: a history of changes.</td><td>Local history only. Nothing is pushed anywhere.</td></tr>
+<tr><td><strong>GitHub Actions</strong></td><td>Automatic build and test on GitHub.</td><td>The workflow file exists but hasn't run, because the code isn't on GitHub.</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 6 -->
+<section id="run" aria-labelledby="run-h">
+<h2 id="run-h">6. Start, stop, and set up from scratch</h2>
+<div class="note ok"><strong>Right now:</strong> everything is already running as Docker containers. You don't need to do anything. Open <a href="http://localhost:5100" target="_blank" rel="noopener">localhost:5100</a>.</div>
+<p>Type commands in <strong>Git Bash</strong> (it came with Git for Windows), inside the project folder:</p>
+<div class="code-block"><pre><code>cd ~/OneDrive/Desktop/RELAYGRID</code></pre></div>
+
+<h3>There are two ways to run it. Pick one, never both at once.</h3>
+<div class="grid">
+<div class="card">
+<h4>A. Containers <span class="tag">what's running now</span></h4>
+<p>Everything in Docker, built in "Release" mode. Closest to a real deployment. Survives closing Git Bash.</p>
+<div class="code-block"><div class="label">Start (or restart after changes; <code>--build</code> rebuilds)</div><pre><code>OTEL_EXPORTER_OTLP_ENDPOINT=http://observability:4317 docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app --profile observability up -d --build --wait</code></pre></div>
+<div class="code-block"><div class="label">Stop</div><pre><code>docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app --profile observability stop</code></pre></div>
+</div>
+<div class="card">
+<h4>B. Developer mode</h4>
+<p>Databases in Docker, the four services as normal programs. Best while changing code; logs go to <code>.local/logs/</code>.</p>
+<div class="code-block"><div class="label">Start</div><pre><code>bash scripts/development/start-local.sh --observability</code></pre></div>
+<div class="code-block"><div class="label">Stop the four services</div><pre><code>bash scripts/development/stop-local.sh</code></pre></div>
+<p class="plain">Switching from A to B? Stop A's services first: <code>docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app stop gateway webhook-service job-service simulator</code></p>
+</div>
+</div>
+
+<h3>Every address, in one table</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Open this</th><th>To see</th></tr></thead>
+<tbody>
+<tr><td><a href="http://localhost:5100" target="_blank" rel="noopener">http://localhost:5100</a></td><td>Landing page → <em>Try the demo</em></td></tr>
+<tr><td><a href="http://localhost:5100/app" target="_blank" rel="noopener">http://localhost:5100/app</a></td><td>The dashboard (asks for a sandbox or API key the first time)</td></tr>
+<tr><td><a href="http://localhost:5100/app/demo" target="_blank" rel="noopener">http://localhost:5100/app/demo</a></td><td>Guided demo</td></tr>
+<tr><td><a href="http://localhost:5100/scalar" target="_blank" rel="noopener">http://localhost:5100/scalar</a></td><td>Gateway API explorer (sandbox, API keys, policy, audit log)</td></tr>
+<tr><td><a href="http://localhost:5101/scalar" target="_blank" rel="noopener">http://localhost:5101/scalar</a> · <a href="http://localhost:5102/scalar" target="_blank" rel="noopener">5102</a> · <a href="http://localhost:5103/scalar" target="_blank" rel="noopener">5103</a></td><td>Each service's own explorer (development shortcut header, pre-filled)</td></tr>
+<tr><td><a href="http://127.0.0.1:3000" target="_blank" rel="noopener">http://127.0.0.1:3000</a></td><td>Grafana: Dashboards → RelayGrid → <em>Delivery overview</em>; Explore → Tempo for traces</td></tr>
+<tr><td><a href="http://localhost:15672" target="_blank" rel="noopener">http://localhost:15672</a></td><td>RabbitMQ admin. Username and password are <code>RABBITMQ_USER</code> / <code>RABBITMQ_PASSWORD</code> in the <code>.env</code> file</td></tr>
+</tbody></table></div>
+
+<h3>Setting it up on a fresh computer</h3>
+<ol>
+  <li><strong>Install the prerequisites</strong> (all free):
+    <ul>
+      <li><a href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener">Docker Desktop</a>, then start it (whale icon in the taskbar);</li>
+      <li><a href="https://dotnet.microsoft.com/download/dotnet/10.0" target="_blank" rel="noopener">.NET 10 SDK</a> (10.0.4xx);</li>
+      <li><a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a> 20 or newer;</li>
+      <li><a href="https://git-scm.com/download/win" target="_blank" rel="noopener">Git for Windows</a> (includes Git Bash).</li>
+    </ul>
+  </li>
+  <li><strong>Create your private settings file</strong> (<code>.env</code>, with random passwords and keys; it's never shared):
+    <div class="code-block"><pre><code>bash scripts/setup/init-env.sh</code></pre></div></li>
+  <li><strong>Start everything</strong> (way A or B above). The first time takes several minutes while Docker downloads images.</li>
+  <li><strong>Open</strong> <a href="http://localhost:5100" target="_blank" rel="noopener">localhost:5100</a>.</li>
+</ol>
+<div class="note warn"><strong>Note:</strong> the project lives in OneDrive. If OneDrive syncing ever locks files or slows builds, move the folder somewhere like <code>C:\dev\RelayGrid</code>.</div>
+</section>
+
+<!-- 7 -->
+<section id="test" aria-labelledby="test-h">
+<h2 id="test-h">7. How to test it</h2>
+<p>Seven ways, from easiest to most technical. Tick the boxes as you go; the page remembers your ticks in this browser.</p>
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<p class="plain" id="progress-text" aria-live="polite"></p>
+
+<h3>A. The guided demo (2 minutes, anyone can do it)</h3>
+<ul class="check" data-group="demo">
+  <li><input type="checkbox" id="c-demo-1"><label for="c-demo-1">Open <a href="http://localhost:5100/app/demo" target="_blank" rel="noopener">localhost:5100/app/demo</a> and click <strong>Run the demo</strong>.<span class="expect">Expect: five steps tick green within a second or two. If you had no key, the first step creates a 24-hour sandbox.</span></label></li>
+  <li><input type="checkbox" id="c-demo-2"><label for="c-demo-2">Watch the <strong>Live</strong> section.<span class="expect">Expect: Attempt 1 <em>retryable, HTTP 503</em> → Attempt 2 <em>retryable, 503</em> → Attempt 3 <em>success, 200</em>, then a green <strong>Recovered</strong> message. Takes about 3 seconds.</span></label></li>
+  <li><input type="checkbox" id="c-demo-3"><label for="c-demo-3">Read <strong>Expected vs actual</strong>.<span class="expect">Expect: Received 3, Rejected signatures 0, Verdict <em>Matches expectation</em>. The receiver checked all three signatures and they were valid.</span></label></li>
+  <li><input type="checkbox" id="c-demo-4"><label for="c-demo-4">Click <strong>the delivery</strong> link at the bottom.<span class="expect">Expect: the full delivery page with the same timeline, each attempt with time, status, duration and a <em>trace id</em>.</span></label></li>
+</ul>
+
+<h3>B. Click around the dashboard (10 minutes)</h3>
+<ul class="check" data-group="click">
+  <li><input type="checkbox" id="c-ui-1"><label for="c-ui-1"><strong>Endpoints → New endpoint.</strong> Try the URL <code>https://169.254.169.254/latest</code>.<span class="expect">Expect: refused. That's a cloud-metadata address, so SSRF protection blocks it. (A sandbox only allows Simulator addresses anyway.)</span></label></li>
+  <li><input type="checkbox" id="c-ui-2"><label for="c-ui-2"><strong>Simulator → New scenario</strong>, behaviour <em>Always fail</em>, status 500. Copy its <em>Hook URL</em>.<span class="expect">Expect: a scenario appears in the list with its hook URL.</span></label></li>
+  <li><input type="checkbox" id="c-ui-3"><label for="c-ui-3"><strong>Endpoints → New endpoint</strong> with that hook URL, retry policy <code>demo-fast</code>. On its page, add the subscription <code>order.created</code>.<span class="expect">Expect: a <em>signing secret, shown once</em> box. That's the only time you'll see it.</span></label></li>
+  <li><input type="checkbox" id="c-ui-4"><label for="c-ui-4"><strong>Send test event</strong> (top bar): type <code>order.created</code>, any JSON like <code>{"orderId": 7}</code>.<span class="expect">Expect: 202 Accepted with one delivery.</span></label></li>
+  <li><input type="checkbox" id="c-ui-5"><label for="c-ui-5">Open that delivery and wait ~15 seconds.<span class="expect">Expect: 5 attempts, all HTTP 500, then <strong>Dead-lettered</strong> and a <strong>Replay</strong> button.</span></label></li>
+  <li><input type="checkbox" id="c-ui-6"><label for="c-ui-6"><strong>Send the same event twice</strong> with the same Idempotency key (use <em>Generate key</em>, send, send again).<span class="expect">Expect: the second answer says <em>202 Accepted (replayed)</em>; no second event. Change the payload but keep the key → <strong>409 Conflict</strong>.</span></label></li>
+  <li><input type="checkbox" id="c-ui-7"><label for="c-ui-7">Open <strong>Jobs</strong>.<span class="expect">Expect: queue numbers, one or more healthy workers, and a job per delivery with its attempts.</span></label></li>
+  <li><input type="checkbox" id="c-ui-8"><label for="c-ui-8">Open <strong>Overview</strong> and <strong>Observability</strong>.<span class="expect">Expect: real numbers (events, success rate, latency, failing endpoints) computed from your own data. Nothing is made up.</span></label></li>
+  <li><input type="checkbox" id="c-ui-9"><label for="c-ui-9"><strong>Settings → Sign out</strong>, then open any page.<span class="expect">Expect: the <em>Connect to RelayGrid</em> card. Without a key you can't see anything.</span></label></li>
+</ul>
+
+<h3>C. Make failures happen on purpose (Simulator experiments)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Scenario behaviour</th><th>What you'll see on the delivery</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td>Fail first N, then succeed (n = 2)</td><td>503, 503, 200 → succeeded</td><td>Retries recover from short outages</td></tr>
+<tr><td>Always fail (500)</td><td>5 × 500 → dead-lettered; Replay works once you fix the receiver</td><td>Nothing is silently lost</td></tr>
+<tr><td>Always fail (410)</td><td>One attempt → failed, no retries</td><td>Permanent errors aren't retried pointlessly</td></tr>
+<tr><td>Slow (delay 15000 ms) with an endpoint timeout of 2000 ms</td><td>Timeouts, then retries</td><td>A hanging receiver can't freeze workers</td></tr>
+<tr><td>Flaky (50%) with a seed</td><td>A mix of failures and successes, the same every time</td><td>Reproducible testing</td></tr>
+<tr><td>Any, with a wrong signing secret</td><td>The scenario's report shows <em>Rejected signatures</em></td><td>Receivers can detect forged webhooks</td></tr>
+</tbody></table></div>
+<p class="plain">The endpoint timeout is set when creating an endpoint ("Timeout (ms)"). A sandbox allows 5 new sandboxes per hour from your computer, and 2 API requests per second. If you see "too many requests", wait a little.</p>
+
+<h3>D. From the command line (for technical audiences)</h3>
+<p>Each block is safe to paste into Git Bash. Together they run the same story as the demo, by hand.</p>
+<div class="code-block"><div class="label">1. Get a sandbox API key</div><pre><code>G=http://localhost:5100
+SANDBOX=$(curl -s -X POST $G/v1/sandbox)
+KEY=$(echo "$SANDBOX" | sed -n 's/.*"apiKey":"\([^"]*\)".*/\1/p')
+echo "$SANDBOX"</code></pre></div>
+<div class="code-block"><div class="label">2. A receiver that fails twice, then succeeds</div><pre><code>HOOK=$(curl -s -X POST $G/v1/simulator/scenarios -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"name":"Fails twice","mode":"fail_first_n","params":{"n":2,"status":503},"verifySignature":false}' \
+  | sed -n 's/.*"hookUrl":"\([^"]*\)".*/\1/p')
+echo "$HOOK"</code></pre></div>
+<div class="code-block"><div class="label">3. Register it as an endpoint and subscribe to order.created</div><pre><code>EP=$(curl -s -X POST $G/v1/endpoints -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d "{\"url\":\"$HOOK\",\"retryPolicy\":\"demo-fast\"}" | sed -n 's/.*"id":"\(ep_[^"]*\)".*/\1/p')
+curl -s -X POST $G/v1/endpoints/$EP/subscriptions -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{"eventType":"order.created"}'</code></pre></div>
+<div class="code-block"><div class="label">4. Send an event, wait, read the result (expect state "succeeded", 3 attempts)</div><pre><code>DLV=$(curl -s -X POST $G/v1/events -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -H "Idempotency-Key: order-1001" \
+  -d '{"eventType":"order.created","payload":{"orderId":"1001","total":49.99}}' | sed -n 's/.*"deliveries":\[{"id":"\([^"]*\)".*/\1/p')
+sleep 6
+curl -s $G/v1/deliveries/$DLV -H "Authorization: Bearer $KEY"</code></pre></div>
+<div class="code-block"><div class="label">5. Send the same event again: expect "Idempotent-Replayed: true", no duplicate</div><pre><code>curl -s -D - -o /dev/null -X POST $G/v1/events -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -H "Idempotency-Key: order-1001" \
+  -d '{"eventType":"order.created","payload":{"orderId":"1001","total":49.99}}'</code></pre></div>
+<div class="code-block"><div class="label">6. Security checks: no key → 401; internal API → 404</div><pre><code>curl -s -o /dev/null -w "%{http_code}\n" $G/v1/events
+curl -s -o /dev/null -w "%{http_code}\n" $G/internal/v1/deliveries/x/dispatch -H "Authorization: Bearer $KEY"</code></pre></div>
+<div class="code-block"><div class="label">7. Rate limit: 30 requests at once → some answer 429</div><pre><code>for i in $(seq 1 30); do curl -s -o /dev/null -w "%{http_code}\n" $G/v1/events -H "Authorization: Bearer $KEY" & done | sort | uniq -c; wait</code></pre></div>
+<p class="plain">When I tested these on 2026-10-20: step 4 gave <code>succeeded</code> with 3 attempts, step 5 showed the replay header, step 6 gave 401 and 404, and step 7 gave 22 × 200 and 8 × 429. The requests must run in parallel (the <code>&amp;</code>), because sequential ones are slow enough on Windows for the bucket to refill.</p>
+
+<h3>E. Look under the hood</h3>
+<ul class="check" data-group="hood">
+  <li><input type="checkbox" id="c-hood-1"><label for="c-hood-1"><strong>One trace across everything.</strong> On a delivery page, copy an attempt's trace id. In <a href="http://127.0.0.1:3000/explore" target="_blank" rel="noopener">Grafana → Explore</a>, choose <em>Tempo</em>, paste the id into the TraceQL box.<span class="expect">Expect: one waterfall with spans from gateway, webhook-service, job-service and simulator, about 33 in total. That's the event's entire journey with timings.</span></label></li>
+  <li><input type="checkbox" id="c-hood-2"><label for="c-hood-2"><strong>Live graphs.</strong> Grafana → Dashboards → RelayGrid → <em>Delivery overview</em>, then run the demo a few times.<span class="expect">Expect: the attempt rate, latency and messaging lines move.</span></label></li>
+  <li><input type="checkbox" id="c-hood-3"><label for="c-hood-3"><strong>The post room.</strong> <a href="http://localhost:15672" target="_blank" rel="noopener">RabbitMQ admin</a> → Queues.<span class="expect">Expect: <code>jobs.delivery-requested</code>, <code>webhooks.delivery-attempt-completed</code> and the dead-letter queue, with message rates when you send events.</span></label></li>
+</ul>
+<details><summary>Peek into the database (optional, technical)</summary>
+<div class="code-block"><pre><code>docker exec -it relaygrid-postgres-1 psql -U "$(grep ^POSTGRES_ADMIN_USER .env | cut -d= -f2)" -d relaygrid</code></pre></div>
+<p>Then try <code>\dn</code> (lists the schemas: webhooks, jobs, policy, simulator), <code>select state, count(*) from webhooks.deliveries group by 1;</code>, and <code>\q</code> to quit. Look, don't change: the services own this data.</p>
+</details>
+
+<h3>F. The automated tests (what a CI server would run)</h3>
+<p>About 1.5 minutes for .NET (Docker must be running) and 10 seconds for the web app.</p>
+<div class="code-block"><div class="label">All 589 .NET tests (393 unit + 196 integration)</div><pre><code>DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet test</code></pre></div>
+<div class="code-block"><div class="label">All 79 dashboard tests</div><pre><code>cd src/Web && npx vitest run && cd ../..</code></pre></div>
+<p class="plain">Integration tests start their own throwaway PostgreSQL, RabbitMQ and Redis containers. They never touch your running data, and never contact the internet (DNS lookups are faked).</p>
+
+<h3>G. Load test (how fast is it?)</h3>
+<p>Uses k6 inside Docker. Run it with the stack started in developer mode (B). Results and the bottlenecks it found are in <code>docs/PERFORMANCE_RESULTS.md</code>.</p>
+<div class="code-block"><pre><code>docker run --rm -i -e K6_NO_USAGE_REPORT=true -e BASE=http://host.docker.internal:5101 -e RATE=100 -e DURATION=60s grafana/k6:1.3.0 run - &lt; tests/PerformanceTests/ingest.js</code></pre></div>
+</section>
+
+<!-- 8 -->
+<section id="showcase" aria-labelledby="showcase-h">
+<h2 id="showcase-h">8. Show it to people</h2>
+<div class="note"><strong>Your current rule is "nothing leaves this PC".</strong> So the ways to show it are screen sharing, a screen recording, or screenshots. Putting the code on GitHub or a public demo online is a separate decision, only yours, and nothing here does it for you.</div>
+
+<h3>The 5-minute demo script (for interviews and screen-shares)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Time</th><th>Show</th><th>Say (in your own words)</th></tr></thead>
+<tbody>
+<tr><td>0:00</td><td>Landing page at localhost:5100</td><td>"Apps notify each other with webhooks. Sending one is easy; delivering millions reliably when receivers fail is hard. RelayGrid solves that, and shows you why each delivery succeeded or failed."</td></tr>
+<tr><td>0:40</td><td>Architecture page (<code>/architecture</code>) or section 3 of this guide</td><td>"Four .NET services behind one gateway, PostgreSQL, RabbitMQ and Redis. The gateway does API keys and rate limits, and passes a signed identity to the services."</td></tr>
+<tr><td>1:30</td><td>Guided demo → Run</td><td>"I'm creating a sandbox tenant and a receiver that fails twice on purpose. Watch: 503, 503, then 200. Exponential backoff with jitter. Every attempt was signed, and the receiver verified all three signatures."</td></tr>
+<tr><td>2:30</td><td>Delivery page → trace id → Grafana Tempo</td><td>"This is one trace across all four services, from the API call through the message queue to the receiver. If something fails at 3 a.m., this is how you find it."</td></tr>
+<tr><td>3:20</td><td>Always-fail scenario → dead-lettered → Replay</td><td>"When retries run out, nothing is lost. It's dead-lettered, and one click replays it."</td></tr>
+<tr><td>4:00</td><td><code>docs/PERFORMANCE_RESULTS.md</code> or the terminal running tests</td><td>"589 backend tests against real databases in containers. And I load-tested it with k6: found four bottlenecks, for example the outbox waiting for one broker confirm per message, and fixed them. Outbox lag went from 28 seconds to 63 milliseconds."</td></tr>
+<tr><td>4:40</td><td>Back to the overview</td><td>"Happy to go deeper into any part: the outbox pattern, job leases with fencing tokens, or tenant isolation."</td></tr>
+</tbody></table></div>
+
+<h3>Recording it on Windows</h3>
+<ul>
+  <li><strong>Xbox Game Bar:</strong> press <kbd>Win</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> to start and stop recording the current window. Videos go to <em>Videos → Captures</em>.</li>
+  <li><strong>Snipping Tool</strong> (Windows 11): has a video mode for any screen area. <strong>Clipchamp</strong> (built in) trims and adds captions.</li>
+  <li>Use a clean browser window at about 1280×800. Run the demo once beforehand so pages load instantly. Keep it under 3 minutes.</li>
+  <li>Before recording, check nothing private is visible (other tabs, notifications, the <code>.env</code> file).</li>
+</ul>
+
+<h3>Screenshots worth taking</h3>
+<ol>
+  <li>The guided demo after <em>Recovered</em> (timeline plus "Matches expectation").</li>
+  <li>A dead-lettered delivery with the Replay button.</li>
+  <li>The Grafana Tempo waterfall for one trace.</li>
+  <li>The Grafana <em>Delivery overview</em> dashboard with live lines.</li>
+  <li>The architecture diagram (section 3 of this guide).</li>
+  <li>A terminal with <code>Passed! total: 589</code>.</li>
+</ol>
+
+<h3>A short post you can adapt (LinkedIn or portfolio)</h3>
+<div class="code-block"><pre><code>I built RelayGrid, a webhook delivery platform that keeps working when receivers don't.
+
+• 4 .NET 10 services behind a YARP gateway (API keys, Redis rate limits, signed service identity)
+• Transactional outbox + RabbitMQ, PostgreSQL job queue with leases and fencing tokens
+• Retries with exponential backoff and jitter, dead-lettering and replay
+• Failure Simulator to break receivers on purpose; a guided demo shows 503 → 503 → 200 live
+• One OpenTelemetry trace across all services in Grafana
+• 589 backend tests on real databases (Testcontainers) + 79 React tests
+• k6 load testing found 4 bottlenecks; outbox lag went from 28 s to 63 ms
+
+Built with C#, ASP.NET Core, EF Core, PostgreSQL, RabbitMQ, Redis, React, Docker and OpenTelemetry.</code></pre></div>
+</section>
+
+<!-- 9 -->
+<section id="resume" aria-labelledby="resume-h">
+<h2 id="resume-h">9. What to put on your resume</h2>
+<p>Every number below was measured in this project. Only claim what you can explain. The interview answers further down help you explain it.</p>
+
+<h3>Project entry</h3>
+<div class="code-block"><pre><code>RelayGrid · Reliable webhook delivery & job processing platform          (personal project, 2026)
+C#/.NET 10, ASP.NET Core, EF Core, PostgreSQL, RabbitMQ, Redis, YARP, React/TypeScript, Docker, OpenTelemetry
+
+• Designed and built a 4-service webhook delivery platform with a transactional outbox, idempotent
+  consumers and a PostgreSQL job queue (FOR UPDATE SKIP LOCKED, leases, fencing tokens), giving
+  at-least-once delivery that survives broker outages and worker crashes.
+• Implemented retries with exponential backoff and full jitter (honouring Retry-After), dead-lettering
+  and replay, plus Standard Webhooks HMAC signing and connect-time SSRF protection.
+• Built an API gateway on YARP with hashed, scoped API keys, atomic Redis token-bucket rate limiting
+  (Lua) with an in-process fallback, and ES256-signed service identity for tenant isolation.
+• Load-tested with k6 and removed 4 bottlenecks (per-message broker confirms, serial consumers,
+  connection-pool exhaustion, misleading histogram buckets), cutting outbox lag from 28 s to 63 ms.
+• Instrumented all services with OpenTelemetry: one trace spans 4 services in Grafana Tempo.
+• Wrote 589 automated .NET tests against real PostgreSQL/RabbitMQ/Redis (Testcontainers) and 79
+  React tests; built a React dashboard with a guided failure-and-recovery demo.</code></pre></div>
+<p class="plain">Too long? Keep bullets 1, 3, 4 and 6.</p>
+
+<h3>Skills line</h3>
+<div class="code-block"><pre><code>C#, .NET 10, ASP.NET Core, Entity Framework Core, PostgreSQL, RabbitMQ, Redis, YARP, REST API design,
+distributed systems (outbox/inbox, idempotency, retries, leasing), OpenTelemetry, Grafana, Docker,
+Docker Compose, xUnit, Testcontainers, k6, React, TypeScript, Vite</code></pre></div>
+
+<h3>Your 30-second pitch</h3>
+<blockquote class="card">"RelayGrid is a webhook delivery platform I built to learn how reliable distributed systems really work. Apps send it events; it stores them safely, delivers them to subscribers, retries with backoff when receivers fail, and lets you trace every attempt. It's four .NET services behind a gateway, with PostgreSQL, RabbitMQ and Redis. The part I'm proudest of is that I load-tested it, found that the message relay was waiting for one broker confirmation per message, and fixed it, which took the lag from 28 seconds to 63 milliseconds."</blockquote>
+
+<h3>Questions you'll likely get, with answers</h3>
+<details><summary>"How do you make sure an event is never lost?"</summary><p>The API saves the event, its deliveries and an "outbox" row in <strong>one database transaction</strong>, and only then answers 202. A separate relay publishes outbox rows to RabbitMQ and marks them sent only after the broker confirms. If the app crashes in between, the row is still unsent and gets published again. That can mean a duplicate, but never a loss. That's the <em>transactional outbox pattern</em>.</p></details>
+<details><summary>"What if a webhook is delivered twice?"</summary><p>Delivery is <strong>at-least-once</strong>, so duplicates are possible. Each webhook carries a stable <code>webhook-id</code> that stays the same across retries, so receivers can de-duplicate. Inside RelayGrid, consumers keep an <em>inbox</em> of processed message ids, and job creation uses a unique key, so a duplicate message doesn't create a duplicate job.</p></details>
+<details><summary>"How do multiple workers avoid sending the same job?"</summary><p>They claim jobs with <code>SELECT … FOR UPDATE SKIP LOCKED</code>: each worker locks different rows and skips locked ones. A claim is a <strong>lease</strong> with an expiry and a <em>fencing token</em>. If a worker hangs past its lease, another takes the job, and the old worker's late result is rejected because its token is stale. A test runs 6 workers on 300 jobs and checks each is claimed exactly once.</p></details>
+<details><summary>"Why retry with backoff and jitter?"</summary><p>Retrying instantly hammers a receiver that's already struggling. Exponential backoff spaces retries out (1 s, 2 s, 4 s…). Jitter randomises the wait so thousands of failed deliveries don't retry at the same instant (the "thundering herd"). It also respects the receiver's <code>Retry-After</code> header, and doesn't retry permanent errors like 404 or 410.</p></details>
+<details><summary>"How do you keep tenants' data separate?"</summary><p>The tenant comes only from a validated identity, never from the request body. The gateway checks the API key, then sends each service a short-lived ES256-signed token naming the tenant. Services verify it with a public key, so a compromised service still can't forge one. In the database, every query is filtered by tenant (EF Core query filters), and foreign ids return 404. An architecture test forbids code that bypasses the filter, because I once found a real leak caused by exactly that.</p></details>
+<details><summary>"How does rate limiting work?"</summary><p>A token bucket per tenant (plus per API key for writes) in Redis, updated by one atomic Lua script, so several gateway instances share the same limit. Responses carry the IETF <code>RateLimit</code> headers and <code>Retry-After</code> on 429. If Redis is down, the gateway falls back to in-memory buckets and reports itself "Degraded" instead of failing.</p></details>
+<details><summary>"Tell me about a performance problem you solved." (a STAR story)</summary>
+<p><strong>Situation:</strong> the API accepted 100 events/second fine, but deliveries finished almost a minute after the load stopped.<br>
+<strong>Task:</strong> find the slow stage.<br>
+<strong>Action:</strong> I measured each stage using timestamps already stored in the database. The outbox relay waited for one RabbitMQ confirm per message (~17 ms each), capping it at ~59 messages/s. I changed it to send a batch and await all confirms together. Then the consumers turned out to be serial, so I made them concurrent with a row lock for safety. Then a tuned run exhausted PostgreSQL connections, so I bounded the pools.<br>
+<strong>Result:</strong> outbox lag dropped from 28 s to 63 ms (median), and the pipeline kept pace with 100 events/s. Each fix has a regression test.</p></details>
+<details><summary>"How would you find out why one delivery failed?"</summary><p>Open the delivery: every attempt shows the status code, error, duration, a snippet of the response and a trace id. Paste the trace id into Grafana Tempo to see the full journey across all four services with timings, and jump to the related logs in Loki.</p></details>
+<details><summary>"What would you do differently or add next?"</summary><p>Honest answers: a circuit breaker per endpoint, PostgreSQL row-level security as a second isolation layer, retention jobs for expired sandbox data, rotating the gateway's signing key without restarts, and running the CI pipeline on GitHub. See section 12.</p></details>
+</section>
+
+<!-- 10 -->
+<section id="code" aria-labelledby="code-h">
+<h2 id="code-h">10. Where things live in the project folder</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Folder</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td><code>src/Gateway/RelayGrid.Gateway</code></td><td>The Gateway: API key checks (<code>Edge/</code>), rate limiting (<code>RateLimiting/</code>), forwarding (<code>Proxy/</code>)</td></tr>
+<tr><td><code>src/Services/PolicyService</code></td><td>Tenants, API keys, policies, audit log, sandboxes (runs inside the Gateway)</td></tr>
+<tr><td><code>src/Services/WebhookService</code></td><td>HookRelay: endpoints, events, deliveries</td></tr>
+<tr><td><code>src/Services/JobProcessingService</code></td><td>TaskForge: <code>Dispatch/JobStore.cs</code> (claiming, leases) and <code>Dispatch/Dispatcher.cs</code> (the worker loop) are the heart</td></tr>
+<tr><td><code>src/Services/FailureSimulator</code></td><td>APIForge: scenarios and the <code>/hooks/…</code> receiver</td></tr>
+<tr><td><code>src/BuildingBlocks</code></td><td>Shared code: messages (Contracts), RabbitMQ + outbox (Messaging), signing + SSRF guard (Outbound), OpenTelemetry (Observability), identity tokens (Security)</td></tr>
+<tr><td><code>src/Web</code></td><td>The React dashboard and landing page</td></tr>
+<tr><td><code>tests/</code></td><td>Unit tests, integration tests, the k6 load test</td></tr>
+<tr><td><code>infrastructure/</code></td><td>Dockerfiles, extra Compose files, the Grafana dashboard</td></tr>
+<tr><td><code>scripts/</code></td><td>Setup, start/stop, demo tour, database checks</td></tr>
+<tr><td><code>docs/</code></td><td>Everything written: architecture, decisions (ADRs), test and performance results, changelog, handoff. Start with <code>README.md</code>.</td></tr>
+<tr><td><code>.env</code></td><td>Your private passwords and keys. Never share it.</td></tr>
+</tbody></table></div>
+<details><summary>The most useful documents</summary>
+<ul>
+  <li><code>README.md</code>: the front page</li>
+  <li><code>docs/ARCHITECTURE.md</code>: the full design</li>
+  <li><code>docs/IMPLEMENTATION_STATUS.md</code>: what's built, with evidence, plus the MVP checklist</li>
+  <li><code>docs/TEST_RESULTS.md</code> and <code>docs/PERFORMANCE_RESULTS.md</code>: actual results</li>
+  <li><code>docs/DECISIONS.md</code> and <code>docs/adr/</code>: why each big choice was made</li>
+  <li><code>docs/SECURITY.md</code>: the security model</li>
+  <li><code>docs/CHANGELOG.md</code>: what changed and when</li>
+  <li><code>docs/SESSION_HANDOFF.md</code>: where to continue next time</li>
+</ul></details>
+</section>
+
+<!-- 11 -->
+<section id="trouble" aria-labelledby="trouble-h">
+<h2 id="trouble-h">11. When something breaks</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>You see</th><th>Likely cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>The page at localhost:5100 doesn't load</td><td>Docker Desktop isn't running, or the stack is stopped</td><td>Start Docker Desktop, then run the start command from section 6</td></tr>
+<tr><td>"Couldn't create a sandbox… Too many requests"</td><td>Sandboxes are limited to 5 per hour per computer</td><td>Wait ~12 minutes per extra sandbox, or keep using your current one (it lasts 24 h)</td></tr>
+<tr><td>"Your API key is missing, expired or revoked"</td><td>The sandbox expired (24 h) or you signed out</td><td>Start a new sandbox</td></tr>
+<tr><td>Occasional 429 while clicking around</td><td>Sandboxes allow 2 requests/second</td><td>Nothing; the dashboard retries automatically</td></tr>
+<tr><td>A service says "port already in use"</td><td>Both ways of running (A and B) are on at once</td><td>Stop one of them (section 6)</td></tr>
+<tr><td>Grafana shows "No data"</td><td>The stack started without observability, or no traffic yet</td><td>Start with <code>--observability</code> (B) or the observability profile (A), then run the demo</td></tr>
+<tr><td><code>dotnet test</code> fails to start</td><td>Docker isn't running (tests need it), or a running service has DLLs locked</td><td>Start Docker; stop developer-mode services first</td></tr>
+<tr><td>A service in developer mode won't start</td><td>Check its log</td><td>Open <code>.local/logs/&lt;service&gt;.log</code></td></tr>
+<tr><td>A container won't start</td><td>Check its log</td><td><code>docker logs relaygrid-gateway-1</code> (or <code>-webhook-service-1</code>, …)</td></tr>
+</tbody></table></div>
+<p class="plain">More in <code>docs/TROUBLESHOOTING.md</code>.</p>
+</section>
+
+<!-- 12 -->
+<section id="limits" aria-labelledby="limits-h">
+<h2 id="limits-h">12. Honest limitations</h2>
+<p>Knowing your project's limits is a strength in interviews. The full list is in <code>docs/KNOWN_LIMITATIONS.md</code>.</p>
+<ul>
+  <li><strong>Runs only on this PC.</strong> No public deployment and no GitHub CI run, by your choice.</li>
+  <li><strong>Not verified from a fresh copy on another machine</strong> yet.</li>
+  <li><strong>One endpoint gets at most 4 deliveries at a time</strong> (deliberate, to protect receivers): about 58/s against a very fast receiver. It's configurable.</li>
+  <li><strong>The Simulator's hook URL has no login</strong>, only an unguessable id plus optional signatures. Fine locally; needs protecting before going public.</li>
+  <li><strong>Expired sandbox data</strong> (endpoints, events) isn't cleaned up yet; only the keys are.</li>
+  <li><strong>The service explorers</strong> (ports 5101–5103) use a development-only shortcut header. It's refused in production settings.</li>
+  <li><strong>Performance numbers</strong> come from one laptop with debug builds. They're for finding bottlenecks, not capacity promises.</li>
+  <li><strong>No circuit breaker or row-level security</strong> yet. They're good "next steps" to talk about.</li>
+</ul>
+<div class="note ok">Everything above "Honest limitations" has been tested: the automated suites pass (589 + 79), and the demo, the commands in section 7D, the trace and the containers were checked by hand on 2026-10-20.</div>
+</section>
+</main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // ---- theme ----
+  var root = document.documentElement;
+  var themeBtn = document.getElementById("theme");
+  var themes = ["system", "light", "dark"];
+  function readStore(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function writeStore(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage blocked */ } }
+  function applyTheme(t) {
+    if (t === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+    themeBtn.textContent = "Theme: " + t;
+  }
+  var current = readStore("rg-guide-theme") || "system";
+  applyTheme(current);
+  themeBtn.addEventListener("click", function () {
+    current = themes[(themes.indexOf(current) + 1) % themes.length];
+    writeStore("rg-guide-theme", current);
+    applyTheme(current);
+  });
+
+  // ---- mobile contents ----
+  var toc = document.getElementById("toc");
+  var tocBtn = document.getElementById("toc-toggle");
+  tocBtn.addEventListener("click", function () {
+    var open = toc.classList.toggle("open");
+    tocBtn.setAttribute("aria-expanded", String(open));
+  });
+  toc.addEventListener("click", function (e) {
+    if (e.target.closest("a")) { toc.classList.remove("open"); tocBtn.setAttribute("aria-expanded", "false"); }
+  });
+
+  // ---- copy buttons ----
+  document.querySelectorAll(".code-block").forEach(function (block) {
+    var pre = block.querySelector("pre");
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "copy"; btn.textContent = "Copy";
+    btn.setAttribute("aria-label", "Copy this command");
+    btn.addEventListener("click", function () {
+      var text = pre.innerText;
+      var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { btn.textContent = "Select and copy"; });
+      } else { btn.textContent = "Select and copy"; }
+    });
+    block.appendChild(btn);
+  });
+
+  // ---- checklist ----
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".check input[type=checkbox]"));
+  var bar = document.getElementById("progress-bar");
+  var label = document.getElementById("progress-text");
+  function refresh() {
+    var done = 0;
+    boxes.forEach(function (b) { b.closest("li").classList.toggle("done", b.checked); if (b.checked) done++; });
+    bar.style.width = (100 * done / boxes.length) + "%";
+    label.textContent = done + " of " + boxes.length + " checks done";
+  }
+  boxes.forEach(function (b) {
+    b.checked = readStore("rg-guide-" + b.id) === "1";
+    b.addEventListener("change", function () { writeStore("rg-guide-" + b.id, b.checked ? "1" : "0"); refresh(); });
+  });
+  refresh();
+
+  // ---- live status ----
+  // A file:// page can't read these responses (no CORS), but an opaque "no-cors" request still tells us whether
+  // something answered at that address. Only localhost is contacted.
+  var targets = [
+    { what: "Gateway + dashboard", where: "localhost:5100", url: "http://localhost:5100/health/live" },
+    { what: "Webhook Service", where: "localhost:5101", url: "http://localhost:5101/health/live" },
+    { what: "Job Service", where: "localhost:5102", url: "http://localhost:5102/health/live" },
+    { what: "Failure Simulator", where: "localhost:5103", url: "http://localhost:5103/health/live" },
+    { what: "Grafana", where: "127.0.0.1:3000", url: "http://127.0.0.1:3000/api/health" },
+    { what: "RabbitMQ admin", where: "localhost:15672", url: "http://localhost:15672/" }
+  ];
+  var list = document.getElementById("status-list");
+  var items = targets.map(function (t) {
+    var el = document.createElement("div");
+    el.className = "status-item";
+    el.innerHTML = '<span class="dot" aria-hidden="true"></span><div><div class="what"></div><div class="where"></div></div>';
+    el.querySelector(".what").textContent = t.what;
+    el.querySelector(".where").textContent = t.where + " · checking…";
+    list.appendChild(el);
+    return el;
+  });
+  var hint = document.createElement("p");
+  hint.className = "plain";
+  hint.hidden = true;
+  hint.textContent = "Everything shows as not answering? Either the stack is stopped (see section 6), or your browser blocks checks made from a local file. If http://localhost:5100 opens in a new tab, it's the browser: trust the links instead.";
+  list.after(hint);
+  function check() {
+    var pending = targets.length, up = 0;
+    var settle = function () { if (--pending === 0) hint.hidden = up > 0; };
+    targets.forEach(function (t, i) {
+      var el = items[i], dot = el.querySelector(".dot"), where = el.querySelector(".where");
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 3000);
+      fetch(t.url, { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+        .then(function () { up++; dot.className = "dot up"; where.textContent = t.where + " · running"; })
+        .catch(function () { dot.className = "dot down"; where.textContent = t.where + " · not answering"; })
+        .finally(function () { clearTimeout(timer); settle(); });
+    });
+    document.getElementById("checked-at").textContent = "Last checked " + new Date().toLocaleTimeString();
+  }
+  document.getElementById("recheck").addEventListener("click", check);
+  check();
+})();
+</script>
+</body>
+</html>
