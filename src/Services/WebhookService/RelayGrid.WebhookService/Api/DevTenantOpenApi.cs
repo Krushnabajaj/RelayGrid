@@ -5,7 +5,7 @@ namespace RelayGrid.WebhookService.Api;
 
 /// <summary>
 /// Describes the development-only tenant header in the OpenAPI document, so the local API explorer shows a field
-/// for it. Removed together with <see cref="DevTenantFilter"/> in M2.
+/// for it. The Gateway path (API key → identity token) is what clients use; this header works only with DevAuth:Enabled.
 /// </summary>
 internal sealed class DevTenantOpenApi : IOpenApiDocumentTransformer
 {
@@ -26,7 +26,7 @@ internal sealed class DevTenantOpenApi : IOpenApiDocumentTransformer
         {
             Type = SecuritySchemeType.ApiKey,
             In = ParameterLocation.Header,
-            Name = DevTenantFilter.HeaderName,
+            Name = TenantFilter.HeaderName,
             Description = "Development-only tenant id (UUID).",
         };
         document.Security ??= [];

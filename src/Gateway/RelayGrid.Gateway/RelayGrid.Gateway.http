@@ -1,0 +1,82 @@
+# RelayGrid Gateway: local walkthrough.
+# Run requests one by one in VS Code (REST Client extension), Visual Studio 2022+, or JetBrains Rider.
+# Prerequisites: docker compose up -d, .env loaded (it holds RG_IDENTITY_PRIVATE_KEY), the Gateway running on 5100
+# (dotnet run --project src/Gateway/RelayGrid.Gateway) and, for steps 4-6, the Webhook Service on 5101.
+# Everything stays on localhost.
+
+@gateway = http://localhost:5100
+
+### 1. Create a sandbox: no account, no key. Returns a tenant, its first API key (shown once) and the expiry (24 h).
+# @name sandbox
+POST {{gateway}}/v1/sandbox
+
+### 2. Who am I? Limits and allowed destinations of this tenant. Note the RateLimit-Policy / RateLimit headers.
+GET {{gateway}}/v1/policy
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+
+### 3. Sandboxes may only deliver to the Simulator: this one is refused with 403 at the Gateway.
+POST {{gateway}}/v1/endpoints
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+Content-Type: application/json
+
+{ "url": "https://api.example.com/hooks" }
+
+### 4. A Simulator URL is forwarded to the Webhook Service (201).
+# @name endpoint
+POST {{gateway}}/v1/endpoints
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+Content-Type: application/json
+
+{ "url": "http://localhost:5103/hooks/demo", "description": "Simulator", "retryPolicy": "demo-fast" }
+
+### 5. Subscribe it to invoice.paid
+POST {{gateway}}/v1/endpoints/{{endpoint.response.body.$.id}}/subscriptions
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+Content-Type: application/json
+
+{ "eventType": "invoice.paid" }
+
+### 6. Send an event (202). Counts against the daily event quota (see the "daily-events" RateLimit entry).
+POST {{gateway}}/v1/events
+X-Api-Key: {{sandbox.response.body.$.apiKey}}
+Content-Type: application/json
+Idempotency-Key: gateway-demo-inv_1
+
+{ "eventType": "invoice.paid", "payload": { "invoiceId": "inv_1", "amount": 4200 } }
+
+### 7. Create a read-only key (the secret is returned once)
+# @name readOnly
+POST {{gateway}}/v1/api-keys
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+Content-Type: application/json
+
+{ "name": "dashboard", "scopes": ["events:read"] }
+
+### 8. ...which can't send events: 403 with error="insufficient_scope"
+POST {{gateway}}/v1/events
+Authorization: Bearer {{readOnly.response.body.$.apiKey}}
+Content-Type: application/json
+
+{ "eventType": "invoice.paid", "payload": {} }
+
+### 9. List keys: prefixes and status only, never secrets
+GET {{gateway}}/v1/api-keys
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+
+### 10. Rotate the read-only key: a new secret; the old one keeps working for 24 h
+POST {{gateway}}/v1/api-keys/{{readOnly.response.body.$.key.id}}:rotate
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+
+### 11. Revoke it: rejected immediately (and on other Gateway instances via Redis pub/sub)
+DELETE {{gateway}}/v1/api-keys/{{readOnly.response.body.$.key.id}}
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+
+### 12. Audit log: every key, policy and sandbox change, newest first, without secrets
+GET {{gateway}}/v1/audit-log?limit=20
+Authorization: Bearer {{sandbox.response.body.$.apiKey}}
+
+### 13. No key: 401 with WWW-Authenticate: Bearer
+GET {{gateway}}/v1/policy
+
+### 14. Health: ready reports Degraded (still 200) if Redis is down
+GET {{gateway}}/health/ready

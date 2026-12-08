@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Policy module (Gatekeeper): tenants, API keys, tenant policies, audit log and sandbox tenants in schema `policy`.
+    A library hosted in-process by the Gateway (ADR-0002); it has its own DbContext and role (rg_policy), so it can be
+    extracted into a service later without a data migration.
+  -->
+  <PropertyGroup>
+    <RootNamespace>RelayGrid.Policy</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RelayGrid.UnitTests" />
+    <InternalsVisibleTo Include="RelayGrid.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

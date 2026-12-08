@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Internal identity tokens: the Gateway issues them, downstream services verify them (SECURITY.md §2). -->
+  <PropertyGroup>
+    <RootNamespace>RelayGrid.Security</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RelayGrid.UnitTests" />
+    <InternalsVisibleTo Include="RelayGrid.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

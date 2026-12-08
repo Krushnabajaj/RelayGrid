@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using RelayGrid.Security.Identity;
 using Microsoft.Extensions.Options;
 using RelayGrid.Contracts;
 using RelayGrid.Messaging;
@@ -16,6 +17,9 @@ if (builder.Configuration.GetValue<bool>("DevAuth:Enabled") && builder.Environme
 {
     throw new InvalidOperationException("DevAuth:Enabled must not be true in Production. It is a development-only shortcut (SECURITY.md §11).");
 }
+
+// Tenants come from the Gateway's signed identity token (SECURITY.md §2); see TenantFilter.
+builder.Services.AddInternalIdentityVerifier(builder.Configuration, audience: "webhook-service");
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DatabaseUnavailableExceptionHandler>();
@@ -66,6 +70,8 @@ if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+TenantIdentity.EnsureVerifierConfigured(app.Services, app.Configuration);
+
 app.UseExceptionHandler();
 app.UseRelayGridCorrelation();
 app.UseStatusCodePages();
@@ -93,7 +99,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => fa
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 
 app.MapGroup("/v1")
-    .AddEndpointFilter(DevTenantFilter.InvokeAsync)
+    .AddEndpointFilter(TenantFilter.InvokeAsync)
     .MapEndpointsApi()
     .MapEventsApi()
     .MapDeliveriesApi()
