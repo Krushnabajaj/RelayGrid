@@ -8,10 +8,13 @@
 
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\WebhookService\RelayGrid.WebhookService\RelayGrid.WebhookService.csproj" />
+    <ProjectReference Include="..\..\src\Services\FailureSimulator\RelayGrid.FailureSimulator\RelayGrid.FailureSimulator.csproj" />
+    <ProjectReference Include="..\..\src\Gateway\RelayGrid.Gateway\RelayGrid.Gateway.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\RelayGrid.Outbound\RelayGrid.Outbound.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\RelayGrid.Observability\RelayGrid.Observability.csproj" />
     <ProjectReference Include="..\..\src\Services\JobProcessingService\RelayGrid.JobProcessingService\RelayGrid.JobProcessingService.csproj" />

@@ -2,6 +2,7 @@
 # Starts the local RelayGrid stack: Compose infrastructure, migrations, then each service in the background.
 # Logs: .local/logs/<service>.log   Stop with: bash scripts/development/stop-local.sh
 # --observability also starts Grafana/Tempo/Loki/Prometheus on http://127.0.0.1:3000 and sends the services' telemetry there.
+# --no-web skips building the dashboard (src/Web); the Gateway then serves only the API.
 # Everything binds to localhost; nothing is exposed beyond this machine.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -12,11 +13,18 @@ bash scripts/setup/init-env.sh --add-missing >/dev/null
 set -a; . ./.env; set +a
 
 profiles=()
-if [[ "${1:-}" == "--observability" ]]; then
-  profiles=(--profile observability)
-  export OTEL_EXPORTER_OTLP_ENDPOINT="${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}"
-  export OTEL_METRIC_EXPORT_INTERVAL="${OTEL_METRIC_EXPORT_INTERVAL:-10000}" # ms; the SDK default (60 s) is too coarse for per-minute rates
-fi
+build_web=1
+for arg in "$@"; do
+  case "$arg" in
+    --observability)
+      profiles=(--profile observability)
+      export OTEL_EXPORTER_OTLP_ENDPOINT="${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}"
+      export OTEL_METRIC_EXPORT_INTERVAL="${OTEL_METRIC_EXPORT_INTERVAL:-10000}" # ms; the SDK default (60 s) is too coarse for per-minute rates
+      ;;
+    --no-web) build_web=0 ;;
+    *) echo "Unknown option $arg (use --observability and/or --no-web)." >&2; exit 2 ;;
+  esac
+done
 
 echo "Starting infrastructure (PostgreSQL, RabbitMQ, Redis${profiles:+, observability})..."
 docker compose "${profiles[@]}" up -d --wait >/dev/null
@@ -32,6 +40,18 @@ services=(
 mkdir -p .local/logs .local/pids
 dotnet build RelayGrid.slnx -clp:ErrorsOnly -v quiet >/dev/null
 
+# The Gateway serves the built dashboard from src/Web/dist (Gateway:WebRoot in its Development settings).
+if [[ $build_web == 1 && -f src/Web/package.json ]]; then
+  if command -v npm >/dev/null 2>&1; then
+    echo "Building the dashboard (src/Web)..."
+    if ! ( cd src/Web && { [[ -d node_modules ]] || npm ci --no-audit --no-fund >/dev/null; } && npm run build >/dev/null 2>&1 ); then
+      echo "  dashboard build failed: run 'npm run build' in src/Web to see why. Continuing with the API only." >&2
+    fi
+  else
+    echo "  npm not found: the dashboard isn't built (the API still works)." >&2
+  fi
+fi
+
 for entry in "${services[@]}"; do
   IFS='|' read -r name project url <<<"$entry"
   [[ -d "$project" ]] || continue
@@ -39,9 +59,8 @@ for entry in "${services[@]}"; do
     echo "  $name already running ($url)"; continue
   fi
   echo "  migrating $name"
-  dotnet run --project "$project" --no-build --no-launch-profile -- migrate >".local/logs/$name.migrate.log" 2>&1 || {
-    if grep -q "does not support\|No migrations\|Unhandled" ".local/logs/$name.migrate.log"; then :; fi
-  }
+  dotnet run --project "$project" --no-build --no-launch-profile -- migrate >".local/logs/$name.migrate.log" 2>&1 ||
+    echo "  migrating $name failed; see .local/logs/$name.migrate.log" >&2
   ASPNETCORE_URLS="$url" nohup dotnet run --project "$project" --no-build --no-launch-profile >".local/logs/$name.log" 2>&1 &
   echo $! > ".local/pids/$name"
   echo "  started $name on $url"
@@ -54,5 +73,7 @@ for entry in "${services[@]}"; do
   for _ in $(seq 1 60); do curl -sf "$url/health/live" >/dev/null && break; sleep 1; done
   printf '  %-16s %s  ready=%s\n' "$name" "$url" "$(curl -s "$url/health/ready" || echo unreachable)"
 done
-echo "Explorers: http://localhost:5101/scalar (webhooks), http://localhost:5102/scalar (jobs)"
+echo
+echo "Open http://localhost:5100 : dashboard and API, through the Gateway (start with the guided demo)."
+echo "API explorers (Development): http://localhost:5100/scalar (Gateway), :5101/scalar, :5102/scalar, :5103/scalar"
 if [[ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]]; then echo "Telemetry: $OTEL_EXPORTER_OTLP_ENDPOINT  →  Grafana http://127.0.0.1:3000 (dashboard: RelayGrid — Delivery overview)"; fi

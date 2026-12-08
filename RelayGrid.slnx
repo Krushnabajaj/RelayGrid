@@ -5,9 +5,15 @@
     <Project Path="src/BuildingBlocks/RelayGrid.Messaging/RelayGrid.Messaging.csproj" />
     <Project Path="src/BuildingBlocks/RelayGrid.Observability/RelayGrid.Observability.csproj" />
     <Project Path="src/BuildingBlocks/RelayGrid.Outbound/RelayGrid.Outbound.csproj" />
+    <Project Path="src/BuildingBlocks/RelayGrid.Security/RelayGrid.Security.csproj" />
+  </Folder>
+  <Folder Name="/src/Gateway/">
+    <Project Path="src/Gateway/RelayGrid.Gateway/RelayGrid.Gateway.csproj" />
   </Folder>
   <Folder Name="/src/Services/">
+    <Project Path="src/Services/FailureSimulator/RelayGrid.FailureSimulator/RelayGrid.FailureSimulator.csproj" />
     <Project Path="src/Services/JobProcessingService/RelayGrid.JobProcessingService/RelayGrid.JobProcessingService.csproj" />
+    <Project Path="src/Services/PolicyService/RelayGrid.Policy/RelayGrid.Policy.csproj" />
     <Project Path="src/Services/WebhookService/RelayGrid.WebhookService/RelayGrid.WebhookService.csproj" />
   </Folder>
   <Folder Name="/tests/">

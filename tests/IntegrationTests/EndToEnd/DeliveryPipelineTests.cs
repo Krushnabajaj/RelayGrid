@@ -253,6 +253,40 @@ public sealed class DeliveryPipelineTests(WebhookServiceFactory shared) : IAsync
         Assert.Equal(expected.Order(), received.Select(r => r.WebhookId).Order());
     }
 
+    [Fact]
+    public async Task The_failure_simulator_verifies_each_signed_retry_and_reports_what_it_expected()
+    {
+        // RG-017 + RG-018 against the real Simulator over a real socket: fail twice with 503, then accept.
+        await using var simulator = await SimulatorHost.StartAsync(_pipeline.Environment);
+        var scenarios = simulator.CreateClientForTenant(_pipeline.Tenant);
+
+        // The endpoint comes first so the scenario can verify signatures with the endpoint's own secret.
+        var endpoint = (await (await _pipeline.Client.PostAsJsonAsync("/v1/endpoints", new { url = $"{simulator.BaseUrl}/hooks/pending", retryPolicy = "demo-fast" }, Ct))
+            .Content.ReadFromJsonAsync<EndpointResponse>(Ct))!;
+        var created = await scenarios.PostAsJsonAsync("/v1/simulator/scenarios",
+            new { name = "Fails twice", mode = "fail_first_n", @params = new { n = 2, status = 503 }, signingSecret = endpoint.SigningSecret }, Ct);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var scenario = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Ct));
+        var scenarioId = scenario.RootElement.GetProperty("id").GetString();
+        var hookUrl = scenario.RootElement.GetProperty("hookUrl").GetString();
+        Assert.True(scenario.RootElement.GetProperty("verifySignature").GetBoolean());
+
+        (await _pipeline.Client.PatchAsJsonAsync($"/v1/endpoints/{endpoint.Id}", new { url = hookUrl }, Ct)).EnsureSuccessStatusCode();
+        (await _pipeline.Client.PostAsJsonAsync($"/v1/endpoints/{endpoint.Id}/subscriptions", new { eventType = "invoice.paid" }, Ct)).EnsureSuccessStatusCode();
+        var accepted = await (await _pipeline.Client.PostAsJsonAsync("/v1/events", new { eventType = "invoice.paid", payload = new { invoiceId = "inv_2001" } }, Ct))
+            .Content.ReadFromJsonAsync<EventAcceptedResponse>(Ct);
+
+        var detail = await _pipeline.WaitForStateAsync(accepted!.Deliveries.Single().Id, "succeeded", TimeSpan.FromSeconds(60));
+        Assert.Equal([503, 503, 200], detail.Attempts.Select(a => a.StatusCode));
+
+        using var report = JsonDocument.Parse(await scenarios.GetStringAsync($"/v1/simulator/scenarios/{scenarioId}/requests", Ct));
+        var summary = report.RootElement.GetProperty("summary");
+        Assert.Equal(3, summary.GetProperty("received").GetInt32());
+        Assert.Equal(0, summary.GetProperty("rejectedSignatures").GetInt32());
+        Assert.True(summary.GetProperty("matchesExpected").GetBoolean());
+        Assert.All(report.RootElement.GetProperty("data").EnumerateArray(), r => Assert.True(r.GetProperty("signatureValid").GetBoolean()));
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition, string message)
     {
         var deadline = DateTime.UtcNow.AddSeconds(30);
@@ -345,12 +379,8 @@ public sealed class JobServiceHostWithClients(TestEnvironment environment, Webho
 
     public Task MigrateAsync() => _host.MigrateAsync();
 
-    public HttpClient CreateClientForTenant(Guid tenantId)
-    {
-        var client = _host.CreateClient();
-        client.DefaultRequestHeaders.Add(RelayGrid.JobProcessingService.Api.DevTenantFilter.HeaderName, tenantId.ToString());
-        return client;
-    }
+    /// <summary>A client that calls as <paramref name="tenantId"/> with a Gateway-signed identity token.</summary>
+    public HttpClient CreateClientForTenant(Guid tenantId) => _host.CreateDefaultClient(new TestIdentity.Handler(tenantId, "job-service"));
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 }

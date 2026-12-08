@@ -2,12 +2,14 @@
 #   docker compose -f docker-compose.yml -f infrastructure/compose/app.yml --profile app up -d --build
 # Runs in the Development environment (dev tenant header and API explorer enabled): a local demo, not production.
 # With telemetry: add --profile observability and OTEL_EXPORTER_OTLP_ENDPOINT=http://observability:4317 (in the shell or .env).
+# Open http://localhost:5100 (Gateway: dashboard + API). Stop the host-run services first (scripts/development/stop-local.sh).
 x-service-env: &service-env
   ASPNETCORE_ENVIRONMENT: Development
   RabbitMq__Host: rabbitmq
   RabbitMq__Username: ${RABBITMQ_USER}
   RabbitMq__Password: ${RABBITMQ_PASSWORD}
   RG_INTERNAL_TOKEN: ${RG_INTERNAL_TOKEN:?run scripts/setup/init-env.sh --add-missing}
+  RG_IDENTITY_PUBLIC_KEY: ${RG_IDENTITY_PUBLIC_KEY:?run scripts/setup/init-env.sh --add-missing}
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
   OTEL_METRIC_EXPORT_INTERVAL: "10000"
 
@@ -61,4 +63,62 @@ services:
       job-migrate: { condition: service_completed_successfully }
       webhook-service: { condition: service_started }
     stop_grace_period: 40s # lets the dispatcher drain in-flight attempts
+    restart: unless-stopped
+
+  simulator-migrate:
+    profiles: [app]
+    build: { <<: *service-build, args: { PROJECT: src/Services/FailureSimulator/RelayGrid.FailureSimulator/RelayGrid.FailureSimulator.csproj, ASSEMBLY: RelayGrid.FailureSimulator.dll } }
+    image: relaygrid/simulator:local
+    command: ["migrate"]
+    environment: &simulator-env
+      <<: *service-env
+      ConnectionStrings__Simulator: Host=postgres;Port=5432;Database=${POSTGRES_DB:-relaygrid};Username=rg_simulator
+      RG_SIMULATOR_DB_PASSWORD: ${RG_SIMULATOR_DB_PASSWORD}
+      # Hook URLs must be reachable by the Job Service container, so they use the Compose service name.
+      Simulator__PublicBaseUrl: http://simulator:8080
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  simulator:
+    profiles: [app]
+    image: relaygrid/simulator:local
+    environment: *simulator-env
+    ports: ["127.0.0.1:5103:8080"]
+    depends_on:
+      simulator-migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  gateway-migrate:
+    profiles: [app]
+    build: { context: ., dockerfile: infrastructure/docker/gateway.Dockerfile }
+    image: relaygrid/gateway:local
+    command: ["migrate"]
+    environment: &gateway-env
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Policy: Host=postgres;Port=5432;Database=${POSTGRES_DB:-relaygrid};Username=rg_policy
+      RG_POLICY_DB_PASSWORD: ${RG_POLICY_DB_PASSWORD}
+      Redis__Connection: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RG_IDENTITY_PRIVATE_KEY: ${RG_IDENTITY_PRIVATE_KEY:?run scripts/setup/init-env.sh --add-missing}
+      Policy__SimulatorBaseUrl: http://simulator:8080
+      ReverseProxy__Clusters__webhook-service__Destinations__primary__Address: http://webhook-service:8080
+      ReverseProxy__Clusters__job-service__Destinations__primary__Address: http://job-service:8080
+      ReverseProxy__Clusters__simulator__Destinations__primary__Address: http://simulator:8080
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  # The public entry point: dashboard and /v1 API on http://localhost:5100.
+  gateway:
+    profiles: [app]
+    image: relaygrid/gateway:local
+    environment: *gateway-env
+    ports: ["127.0.0.1:5100:8080"]
+    depends_on:
+      gateway-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      webhook-service: { condition: service_started }
+      job-service: { condition: service_started }
+      simulator: { condition: service_started }
     restart: unless-stopped

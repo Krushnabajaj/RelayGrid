@@ -40,10 +40,14 @@ public sealed record TestEnvironment(DatabaseFixture Database, BrokerFixture Bro
 /// <summary>The Webhook Service in memory, configured for a <see cref="TestEnvironment"/>.</summary>
 public class WebhookServiceHost(Func<TestEnvironment> environment) : WebApplicationFactory<WebhookServiceEntryPoint>
 {
-    public HttpClient CreateClientForTenant(Guid tenantId)
+    /// <summary>A client that calls as <paramref name="tenantId"/> with a Gateway-signed identity token.</summary>
+    public HttpClient CreateClientForTenant(Guid tenantId) => CreateDefaultClient(new TestIdentity.Handler(tenantId, "webhook-service"));
+
+    /// <summary>A client using the development-only tenant header instead of a token.</summary>
+    public HttpClient CreateDevHeaderClient(Guid tenantId)
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Add(DevTenantFilter.HeaderName, tenantId.ToString());
+        client.DefaultRequestHeaders.Add(TenantFilter.HeaderName, tenantId.ToString());
         return client;
     }
 
@@ -60,6 +64,7 @@ public class WebhookServiceHost(Func<TestEnvironment> environment) : WebApplicat
         // UseSetting (not ConfigureAppConfiguration) so the values exist before Program reads them.
         builder.UseSetting("ConnectionStrings:Webhooks", env.Database.ConnectionStringFor("webhooks", env.DatabaseName));
         builder.UseSetting("DevAuth:Enabled", "true");
+        builder.UseSetting("InternalIdentity:PublicKey", TestIdentity.PublicKey);
         builder.UseSetting("Secrets:EncryptionKey", TestEnvironment.SecretsKey);
         builder.UseSetting("Internal:Token", TestEnvironment.InternalToken);
         foreach (var (key, value) in env.BrokerSettings())
@@ -90,6 +95,7 @@ public sealed class JobServiceHost(TestEnvironment environment, WebhookServiceHo
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Jobs", environment.Database.ConnectionStringFor("jobs", environment.DatabaseName));
         builder.UseSetting("DevAuth:Enabled", "true");
+        builder.UseSetting("InternalIdentity:PublicKey", TestIdentity.PublicKey);
         builder.UseSetting("Internal:Token", TestEnvironment.InternalToken);
         builder.UseSetting("Worker:SafetySweepInterval", "00:00:05");
         builder.UseSetting("Worker:DrainTimeout", "00:00:03");

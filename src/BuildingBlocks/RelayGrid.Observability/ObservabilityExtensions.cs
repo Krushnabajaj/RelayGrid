@@ -24,7 +24,8 @@ public static partial class ObservabilityExtensions
     /// for example to the local Grafana stack (<c>docker compose --profile observability up</c>). With no endpoint
     /// configured, nothing is sent anywhere.
     /// </summary>
-    public static WebApplicationBuilder AddRelayGridObservability(this WebApplicationBuilder builder, string serviceName)
+    /// <param name="additionalMeters">Other meters the service owns (the Gateway's rate-limit meter), exported with RelayGrid's own.</param>
+    public static WebApplicationBuilder AddRelayGridObservability(this WebApplicationBuilder builder, string serviceName, params string[] additionalMeters)
     {
         var exportTo = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"];
         var export = !string.IsNullOrWhiteSpace(exportTo);
@@ -63,7 +64,7 @@ public static partial class ObservabilityExtensions
             .WithMetrics(metrics =>
             {
                 metrics
-                    .AddMeter(RelayGridTelemetry.Name)
+                    .AddMeter([RelayGridTelemetry.Name, .. additionalMeters])
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation();
                 if (export)

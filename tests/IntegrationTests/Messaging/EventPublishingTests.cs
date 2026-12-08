@@ -48,7 +48,7 @@ public sealed class EventPublishingTests(WebhookServiceFactory factory)
     {
         await using var noBroker = new NoBrokerFactory(factory);
         var client = noBroker.CreateClient();
-        client.DefaultRequestHeaders.Add(DevTenantFilter.HeaderName, Guid.CreateVersion7().ToString());
+        client.DefaultRequestHeaders.Add(TenantFilter.HeaderName, Guid.CreateVersion7().ToString());
         var endpoint = await (await client.PostAsJsonAsync("/v1/endpoints", new { url = "https://hooks.example.com/b" }, Ct))
             .Content.ReadFromJsonAsync<EndpointResponse>(Ct);
         await client.PostAsJsonAsync($"/v1/endpoints/{endpoint!.Id}/subscriptions", new { eventType = "*" }, Ct);

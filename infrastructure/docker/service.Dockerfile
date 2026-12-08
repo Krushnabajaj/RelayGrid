@@ -11,7 +11,8 @@ WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/ src/
 # The cache mount keeps NuGet packages between builds, so a code change doesn't re-download every package.
-RUN --mount=type=cache,id=relaygrid-nuget,target=/root/.nuget/packages \
+# sharing=locked: images built in parallel take turns with the cache instead of corrupting each other's restores.
+RUN --mount=type=cache,id=relaygrid-nuget,target=/root/.nuget/packages,sharing=locked \
     dotnet publish "$PROJECT" --configuration Release --output /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.13 AS runtime

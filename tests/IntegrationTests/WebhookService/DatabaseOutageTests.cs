@@ -17,7 +17,7 @@ public sealed class DatabaseOutageTests
     {
         await using var factory = new UnreachableDatabaseFactory();
         var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add(DevTenantFilter.HeaderName, Guid.CreateVersion7().ToString());
+        client.DefaultRequestHeaders.Add(TenantFilter.HeaderName, Guid.CreateVersion7().ToString());
 
         var response = await client.PostAsJsonAsync("/v1/events", new { eventType = "invoice.paid", payload = new { id = 1 } }, Ct);
 
