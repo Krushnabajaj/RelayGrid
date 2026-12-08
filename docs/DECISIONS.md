@@ -22,8 +22,8 @@ Index of architecture and product decisions. Full reasoning lives in [adr/](adr/
 | ~~Q1~~ | ~~Which visual direction and logo?~~ **Answered 2026-10-19: A, Switchboard (with its Relay Path logo), provisional.** Default theme assumed dark-first with a full light theme; owner may revise. | Branding is the owner's decision | Unblocked |
 | Q2 | Cloud hosting: Option A (Oracle Always Free, card for verification), B (no card, sleeping host) or C (local only)? | Payment-method requirement; demo behaviour | Deployment (M7) |
 | ~~Q3~~ | ~~Approve ADR-0009?~~ **Resolved 2026-10-20 by delegation:** the owner asked for the complete project without further questions, so sandbox tenants were built as proposed (Simulator-only destinations, 24 h). The owner may revisit. | Security assumption and scope | Unblocked |
-| Q4 | Repository licence (MIT, Apache-2.0, or none/all rights reserved)? | Only relevant if the project is ever published; the owner currently requires that nothing leaves this PC | Nothing (no publishing planned) |
-| Q5 | Move the project out of OneDrive (e.g. `C:\dev\RelayGrid`)? | OneDrive sync conflicts with `.git`, `node_modules`, `bin/obj` and Docker bind mounts | Comfortable development from M1 |
+| ~~Q4~~ | ~~Repository licence?~~ **Answered 2026-12-08: MIT.** The owner decided to publish the repository on GitHub. | Publishing | Unblocked |
+| ~~Q5~~ | ~~Move the project out of OneDrive?~~ **Resolved 2026-12-08:** the project moved to a Mac, outside any synced folder. | Sync conflicts | Unblocked |
 
 ## Product decisions (non-ADR)
 

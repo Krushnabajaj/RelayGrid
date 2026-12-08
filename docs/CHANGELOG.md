@@ -2,6 +2,12 @@
 
 Meaningful changes, newest first. Each entry: date, milestone, affected areas, what and why, tests, docs, migration/config impact.
 
+## 2026-12-08 · Release prep · Published on GitHub under the MIT licence
+
+* **Affected:** `LICENSE` (new), `.github/workflows/ci.yml`, `src/Web/vite.config.ts`, README, DECISIONS (Q4, Q5), KNOWN_LIMITATIONS, TEST_RESULTS.
+* **What:** the uncommitted Gateway, Simulator and dashboard work (entries below) is now committed. The owner chose MIT (Q4) and to publish. CI gains a dashboard job (Node 22: typecheck, tests, build). The web tests now turn off Node's own `localStorage` (Node 25+), which hid jsdom's and failed all 79 tests on Node 26.
+* **Tests:** 596 .NET (400 unit, 196 integration) and 79 web, all passing on macOS arm64 with .NET SDK 10.0.404, Docker 29.9 and Node 22 and 26.
+
 ## 2026-10-24 · Fix · Gateway: a cancelled Redis command now falls back instead of failing the request
 
 * **Affected:** `src/Gateway/RelayGrid.Gateway/Redis/RedisFailures.cs` (new), `RateLimiter.cs`, `DailyEventQuota.cs`, `RedisKeyRevocationBus.cs`, `RedisHealthCheck.cs`; test `RedisFailuresTests` in `tests/UnitTests/Gateway/TokenBucketTests.cs`.

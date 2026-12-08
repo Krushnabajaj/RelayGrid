@@ -38,8 +38,6 @@ What is incomplete, deliberately simplified, or constrained, as of **2026-10-20*
 | Logs go to the console and, when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, to the local Grafana stack. Nothing is exported by default and there is no hosted backend | Telemetry is lost when the services restart without the observability profile | Accepted for local use; hosted backend with Q2 |
 | Root spans for background work (outbox sweeps, connection opens) appear in Tempo next to request traces | Trace search shows some noise | Filter or sample in M4 polish |
 | Performance measured on one laptop with Debug builds, one endpoint and an instant receiver | Numbers are a bottleneck-finding baseline, not capacity claims | More scenarios in PERFORMANCE_RESULTS.md "Not measured yet" |
-| CI workflow written and its steps run locally, but **not yet run on GitHub** | CI status unverified | When the repository is pushed (needs licence decision Q4) |
-| The project lives under OneDrive | Sync may interfere with `bin/obj`, `.git`, Docker mounts | Q5 |
 
 ## Dashboard
 

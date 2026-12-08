@@ -16,7 +16,7 @@ Actual results only. Each run records date, environment, command and outcome, in
 
 | Suite | Command | Result |
 |---|---|---|
-| .NET, everything | `dotnet test` | **589/589 pass** (393 unit, 196 integration), 0 build warnings |
+| .NET, everything | `dotnet test` | **596/596 pass** (400 unit, 196 integration), 0 build warnings (2026-12-08, macOS arm64, .NET SDK 10.0.404) |
 | Web | `npx vitest run` in `src/Web` | **79/79 pass** (9 files) |
 | Identity tokens | `TenantIdentityTests` | A valid token scopes to its tenant. Another service's audience, an expired token and a forged token get 401; the forged one does even with a valid dev header. Without DevAuth the dev header is refused, but tokens work |
 | Real Simulator end to end | `The_failure_simulator_verifies_each_signed_retry…` | The Simulator runs on a real loopback socket and verifies with the endpoint's secret. Answers 503, 503, 200; its report: 3 received, 0 rejected signatures, matches expectation |
